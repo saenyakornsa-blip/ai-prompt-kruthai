@@ -17,6 +17,19 @@
 ═══════════════════════════════════════════════════════════════ */
 const state = {
   currentView:      'home',
+  homeMode:         'playbooks', // 'playbooks' | 'library'
+  activePlaybookCategory: 'all', // 'all' | 'daily' | 'annual'
+  activePlaybookSlug: null,
+  activeMissionId:  null,
+  completedSteps:   {},
+  classroomProfile: {
+    subject: '',
+    grade: '',
+    studentCount: '',
+    schoolContext: '',
+    topic: '',
+    autoAppend: true
+  },
   filteredPrompts:  [],
   currentPage:      1,
   viewMode:         'grid',   // 'grid' | 'list'
@@ -92,6 +105,7 @@ function navigateTo(view) {
   });
 
   updateNavActive(view);
+  updateSidebarActive();
 
   if (view === 'favorites')  renderFavoritesView();
   if (view === 'dashboard')  loadDashboard();
@@ -141,11 +155,16 @@ let _searchTimer = null;
 function onSearchInput(query) {
   clearTimeout(_searchTimer);
   _searchTimer = setTimeout(() => {
-    state.searchQuery = query.trim();
+    const trimmed = query.trim();
+    state.searchQuery = trimmed;
     state.currentPage = 1;
+    if (trimmed.length > 0) {
+      if (state.currentView !== 'home') navigateTo('home');
+      if (state.homeMode !== 'library') switchHomeMode('library');
+    }
     applySortAndFilter();
-    renderSuggestions(query.trim());
-    toggleClearButton(query.trim().length > 0);
+    renderSuggestions(trimmed);
+    toggleClearButton(trimmed.length > 0);
   }, 300);
 }
 
@@ -203,6 +222,7 @@ function selectSuggestion(promptId) {
 ═══════════════════════════════════════════════════════════════ */
 function filterByBook(bookNum) {
   if (state.currentView !== 'home') navigateTo('home');
+  if (state.homeMode !== 'library') switchHomeMode('library');
   state.activeBook    = bookNum;
   state.activeChapter = null;
   state.isMasterOnly  = false;
@@ -213,6 +233,7 @@ function filterByBook(bookNum) {
 
 function filterByChapter(bookNum, chapterNum) {
   if (state.currentView !== 'home') navigateTo('home');
+  if (state.homeMode !== 'library') switchHomeMode('library');
   state.activeBook    = bookNum;
   state.activeChapter = chapterNum;
   state.isMasterOnly  = false;
@@ -233,6 +254,7 @@ function filterByChapter(bookNum, chapterNum) {
 
 function filterBySituation(situation) {
   if (state.currentView !== 'home') navigateTo('home');
+  if (state.homeMode !== 'library') switchHomeMode('library');
   state.activeSituation = situation;
   state.currentPage     = 1;
   document.querySelectorAll('[data-situation]').forEach(el => {
@@ -243,6 +265,7 @@ function filterBySituation(situation) {
 
 function filterByTag(tag) {
   if (state.currentView !== 'home') navigateTo('home');
+  if (state.homeMode !== 'library') switchHomeMode('library');
   state.activeTag   = (state.activeTag === tag) ? null : tag;
   state.currentPage = 1;
   renderTagsBar();
@@ -251,7 +274,12 @@ function filterByTag(tag) {
 
 function filterMaster() {
   if (state.currentView !== 'home') navigateTo('home');
-  state.isMasterOnly = !state.isMasterOnly;
+  if (state.homeMode !== 'library') {
+    switchHomeMode('library');
+    state.isMasterOnly = true;
+  } else {
+    state.isMasterOnly = !state.isMasterOnly;
+  }
   if (state.isMasterOnly) {
     state.activeBook    = null;
     state.activeChapter = null;
@@ -312,7 +340,12 @@ function toggleBook(bookNum) {
 
 // อัปเดตการแสดงผลไฮไลต์ของปุ่มใน Sidebar
 function updateSidebarActive() {
-  const isAll = state.activeBook === null && state.activeChapter === null && !state.isMasterOnly;
+  const isPlaybooks = state.currentView === 'home' && state.homeMode === 'playbooks';
+  const isLibrary = state.currentView === 'home' && state.homeMode === 'library';
+  const isAll = isLibrary && state.activeBook === null && state.activeChapter === null && !state.isMasterOnly;
+
+  const pbBtn = document.getElementById('sidebar-playbooks-btn');
+  if (pbBtn) pbBtn.classList.toggle('active', isPlaybooks);
 
   // ไฮไลต์ "ทั้งหมด"
   document.querySelectorAll('[data-filter="all"]').forEach(function(el) {
@@ -323,7 +356,7 @@ function updateSidebarActive() {
   [1, 2, 3].forEach(function(b) {
     const header = document.querySelector('[data-book="' + b + '"] .nav-book-header');
     if (header) {
-      header.classList.toggle('active', state.activeBook === b && !state.isMasterOnly);
+      header.classList.toggle('active', isLibrary && state.activeBook === b && !state.isMasterOnly);
     }
   });
 
@@ -331,14 +364,14 @@ function updateSidebarActive() {
   document.querySelectorAll('.nav-chapter').forEach(function(btn) {
     const b = Number(btn.dataset.book);
     const c = Number(btn.dataset.chapter);
-    const isAct = state.activeBook === b && state.activeChapter === c && !state.isMasterOnly;
+    const isAct = isLibrary && state.activeBook === b && state.activeChapter === c && !state.isMasterOnly;
     btn.classList.toggle('active', isAct);
   });
 
   // ไฮไลต์ Master Prompts
   const masterBtn = document.getElementById('sidebar-master-btn');
   if (masterBtn) {
-    masterBtn.classList.toggle('active', !!state.isMasterOnly);
+    masterBtn.classList.toggle('active', isLibrary && !!state.isMasterOnly);
   }
 }
 
@@ -476,7 +509,7 @@ function buildCardHTML(p) {
       <p class="card-preview">${highlightText(truncate(p.content || '', 120), state.searchQuery)}</p>
       <div class="card-tags">${tags}</div>
       <div class="card-footer">
-        <button class="btn-copy" onclick="event.stopPropagation(); copyPrompt('${p.id}')">
+        <button class="btn-copy" data-id="${p.id}" onclick="event.stopPropagation(); copyPrompt('${p.id}')">
           📋 คัดลอก
         </button>
         <button class="btn-favorite ${favClass}"
@@ -564,13 +597,14 @@ async function copyPrompt(promptId) {
 
 async function _doCopyPrompt(p) {
   const promptId = p.id;
+  const { text: finalContent, filledCount, appended } = applyClassroomContext(p.content || '', p);
 
   try {
-    await navigator.clipboard.writeText(p.content);
+    await navigator.clipboard.writeText(finalContent);
   } catch {
     // Fallback for older browsers
     const ta = document.createElement('textarea');
-    ta.value = p.content;
+    ta.value = finalContent;
     ta.style.position = 'fixed';
     ta.style.opacity  = '0';
     document.body.appendChild(ta);
@@ -582,7 +616,7 @@ async function _doCopyPrompt(p) {
   // Visual feedback on all copy buttons for this prompt
   document.querySelectorAll('.btn-copy[data-id="' + promptId + '"], .btn-copy-modal').forEach(btn => {
     const original = btn.textContent;
-    btn.textContent = '✅ คัดลอกแล้ว!';
+    btn.textContent = (filledCount > 0 || appended) ? '✅ คัดลอกพร้อมบริบทแล้ว!' : '✅ คัดลอกแล้ว!';
     btn.classList.add('copied');
     setTimeout(() => {
       btn.textContent = original;
@@ -738,9 +772,22 @@ function openPromptModal(promptId) {
   setModalField('modal-title', p.title);
   setModalField('modal-book-badge',   `เล่ม ${p.book}`);
 
-  // Content with formatting
+  // Content with formatting + Classroom Context Auto-Fill
   const contentEl = document.getElementById('modal-content');
-  if (contentEl) contentEl.innerHTML = formatPromptContent(p.content || '');
+  const { filledCount, appended } = applyClassroomContext(p.content || '', p);
+  if (contentEl) contentEl.innerHTML = formatPromptContent(p.content || '', p);
+
+  // Modal Auto-Fill status badge
+  const afBadge = document.getElementById('modal-autofill-badge');
+  if (afBadge) {
+    if (filledCount > 0 || appended) {
+      afBadge.innerHTML = `✨ <strong>เติมบริบทห้องเรียนอัตโนมัติแล้ว</strong> (${filledCount > 0 ? `แทนที่ ${filledCount} ช่อง` : ''}${filledCount > 0 && appended ? ' + ' : ''}${appended ? 'แนบบริบทท้ายคำสั่ง' : ''}) <button type="button" class="af-edit-link" onclick="closePromptModalForce(); toggleContextForm(true);">แก้ไขบริบท</button>`;
+      afBadge.className = 'modal-autofill-badge active';
+    } else {
+      afBadge.innerHTML = `💡 <strong>เคล็ดลับ:</strong> กรอก <button type="button" class="af-edit-link" onclick="closePromptModalForce(); toggleContextForm(true);">โปรไฟล์ห้องเรียนของฉัน</button> ครั้งเดียว ระบบจะเติมช่อง [...] ให้อัตโนมัติ`;
+      afBadge.className = 'modal-autofill-badge';
+    }
+  }
 
   // Tip
   const tipEl = document.getElementById('modal-tip-text');
@@ -753,12 +800,15 @@ function openPromptModal(promptId) {
     }
   }
 
-  // Customize chips
+  // Customize chips (fix: support space-separated [token] format cleanly)
   const customizeEl = document.getElementById('modal-customize-chips');
   if (customizeEl) {
     if (p.customize) {
-      const chips = p.customize.split(',').map(c => c.trim()).filter(Boolean)
-        .map(c => `<span class="customize-chip">${c}</span>`).join('');
+      const bracketTokens = p.customize.match(/\[[^\]]+\]/g);
+      const rawChips = (bracketTokens && bracketTokens.length > 0)
+        ? bracketTokens
+        : p.customize.split(',').map(c => c.trim()).filter(Boolean);
+      const chips = rawChips.map(c => `<span class="customize-chip">${escapeHtml(c)}</span>`).join('');
       customizeEl.innerHTML = chips;
       document.getElementById('modal-customize-section')?.classList.remove('hidden');
     } else {
@@ -807,14 +857,14 @@ function closePromptModal(event) {
   // Close only if clicking the backdrop itself (not the inner modal)
   if (event && event.target !== overlay) return;
   overlay.classList.add('hidden');
-  history.pushState('', document.title, window.location.pathname);
+  history.pushState('', document.title, window.location.pathname + window.location.search);
   state.currentPrompt = null;
 }
 
 function closePromptModalForce() {
   const overlay = document.getElementById('prompt-modal-overlay');
   if (overlay) overlay.classList.add('hidden');
-  history.pushState('', document.title, window.location.pathname);
+  history.pushState('', document.title, window.location.pathname + window.location.search);
   state.currentPrompt = null;
 }
 
@@ -1052,20 +1102,15 @@ function escapeHtml(str) {
 /* ═══════════════════════════════════════════════════════════════
    12. FORMAT PROMPT CONTENT
 ═══════════════════════════════════════════════════════════════ */
-function formatPromptContent(text) {
-  // Escape HTML first to prevent XSS
-  const escaped = text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-
-  // Highlight [placeholders] in orange/amber
-  const highlighted = escaped.replace(/\[([^\]]+)\]/g,
-    '<span class="placeholder">[$1]</span>');
-
-  // Convert newlines to <br>
-  return highlighted.replace(/\n/g, '<br>');
+function formatPromptContent(text, promptObj = null) {
+  const { segments } = applyClassroomContextWithSegments(text || '', promptObj);
+  return segments.map(seg => {
+    const escaped = escapeHtml(seg.value);
+    if (seg.type === 'filled') {
+      return `<span class="placeholder-filled" title="เติมจากโปรไฟล์ห้องเรียนของคุณ">${escaped}</span>`;
+    }
+    return escaped.replace(/\[([^\]]+)\]/g, '<span class="placeholder">[$1]</span>');
+  }).join('').replace(/\n/g, '<br>');
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1074,7 +1119,8 @@ function formatPromptContent(text) {
 function openInAI(service) {
   const p = state.currentPrompt;
   if (!p) return;
-  const encoded = encodeURIComponent(p.content || '');
+  const { text: finalContent } = applyClassroomContext(p.content || '', p);
+  const encoded = encodeURIComponent(finalContent);
   const urls = {
     claude:  `https://claude.ai/new?q=${encoded}`,
     chatgpt: `https://chat.openai.com/?q=${encoded}`,
@@ -3172,6 +3218,11 @@ async function init() {
   // 1. Load theme
   loadTheme();
 
+  // 1b. Load classroom context & playbook progress (Phase 1 & 2)
+  loadClassroomProfile();
+  loadPlaybookProgress();
+  syncDynamicCounts();
+
   // 2. Load favorites from localStorage
   try {
     const saved = localStorage.getItem('ai_prompt_kruthai_favs');
@@ -3212,18 +3263,37 @@ async function init() {
   // 7. Set up event listeners
   setupEventListeners();
 
-  // 8. Check URL hash for deep-link
-  if (window.location.hash) {
-    const promptId = window.location.hash.slice(1);
-    if (PROMPTS_DATA.find(p => p.id === promptId)) {
-      setTimeout(() => openPromptModal(promptId), 100);
+  // 8. URL Router (?mission= > ?playbook= > #hash > default playbooks)
+  const urlParams = new URLSearchParams(window.location.search);
+  const missionParam = urlParams.get('mission');
+  const playbookParam = urlParams.get('playbook');
+
+  if (missionParam) {
+    const normMission = String(missionParam).trim().padStart(2, '0');
+    const mappedSlug = (typeof MISSION_PLAYBOOK_MAP !== 'undefined' && MISSION_PLAYBOOK_MAP[normMission])
+      ? MISSION_PLAYBOOK_MAP[normMission]
+      : null;
+    switchHomeMode('playbooks', true);
+    if (mappedSlug) {
+      openPlaybook(mappedSlug, normMission, true);
     }
-  } else if (localStorage.getItem('ai_prompt_guide_dismissed') !== '1') {
-    // 9. Onboarding Guide (แสดงคำแนะนำ 3 ขั้นตอนอัตโนมัติสำหรับผู้ใช้ใหม่)
-    setTimeout(openGuideModal, 800);
+  } else if (playbookParam && typeof PLAYBOOKS_DATA !== 'undefined' && PLAYBOOKS_DATA.find(pb => pb.slug === playbookParam)) {
+    switchHomeMode('playbooks', true);
+    openPlaybook(playbookParam, null, true);
+  } else if (window.location.hash && PROMPTS_DATA.find(p => p.id === window.location.hash.slice(1))) {
+    const promptId = window.location.hash.slice(1);
+    switchHomeMode('library', true);
+    setTimeout(() => openPromptModal(promptId), 100);
+  } else {
+    switchHomeMode('playbooks', true);
+    if (localStorage.getItem('ai_prompt_guide_dismissed') !== '1') {
+      // 9. Onboarding Guide (แสดงคำแนะนำ 3 ขั้นตอนอัตโนมัติสำหรับผู้ใช้ใหม่)
+      setTimeout(openGuideModal, 800);
+    }
   }
 
-  console.log('[App] Initialised —', PROMPTS_DATA.length, 'prompts loaded');
+  console.log('[App] Initialised —', PROMPTS_DATA.length, 'prompts,',
+    (typeof PLAYBOOKS_DATA !== 'undefined' ? PLAYBOOKS_DATA.length : 0), 'playbooks loaded');
 }
 
 function setupEventListeners() {
@@ -3456,5 +3526,477 @@ window.closeGuideModal = closeGuideModal;
 window.copyMasterContextPrompt = copyMasterContextPrompt;
 window.copyPromptAndCloseGuide = copyPromptAndCloseGuide;
 window.openPrompt11Details = openPrompt11Details;
+
+/* ═══════════════════════════════════════════════════════════════
+   27. DYNAMIC COUNTS, CLASSROOM CONTEXT ENGINE & PLAYBOOKS
+═══════════════════════════════════════════════════════════════ */
+const CLASSROOM_PROFILE_KEY = 'ai_prompt_kruthai_classroom_profile';
+const PLAYBOOK_STEPS_KEY    = 'ai_prompt_kruthai_playbook_steps';
+
+/** Synchronize all prompt/chapter/playbook counters directly from loaded data. */
+function syncDynamicCounts() {
+  const totalPrompts = Array.isArray(PROMPTS_DATA) ? PROMPTS_DATA.length : 0;
+  const totalChapters = Array.isArray(CHAPTERS_META) ? CHAPTERS_META.length : 0;
+  const totalPlaybooks = (typeof PLAYBOOKS_DATA !== 'undefined' && Array.isArray(PLAYBOOKS_DATA))
+    ? PLAYBOOKS_DATA.length : 0;
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  };
+
+  setTxt('hero-stat-prompts', totalPrompts);
+  setTxt('hero-stat-chapters', totalChapters);
+  setTxt('hero-stat-playbooks', totalPlaybooks);
+  setTxt('total-count', totalPrompts);
+  setTxt('mode-lib-count', totalPrompts);
+  setTxt('sidebar-playbooks-count', totalPlaybooks);
+
+  // Sync per-book and per-chapter chips in sidebar
+  [1, 2, 3].forEach(bookNum => {
+    const bookCount = PROMPTS_DATA.filter(p => p.book === bookNum).length;
+    const bookChip = document.querySelector(`.nav-book[data-book="${bookNum}"] .nav-book-header .chip`);
+    if (bookChip) bookChip.textContent = String(bookCount);
+  });
+
+  document.querySelectorAll('.nav-chapter[data-book][data-chapter]').forEach(btn => {
+    const b = Number(btn.dataset.book);
+    const c = Number(btn.dataset.chapter);
+    const cnt = PROMPTS_DATA.filter(p => p.book === b && p.chapter === c).length;
+    const chip = btn.querySelector('.chip');
+    if (chip) chip.textContent = String(cnt);
+  });
+}
+
+/* ─── PHASE 2: CLASSROOM CONTEXT AUTO-FILL ENGINE ─── */
+function loadClassroomProfile() {
+  try {
+    const raw = localStorage.getItem(CLASSROOM_PROFILE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state.classroomProfile = {
+        subject:       (parsed.subject || '').trim(),
+        grade:         (parsed.grade || '').trim(),
+        studentCount:  (parsed.studentCount || '').trim(),
+        schoolContext: (parsed.schoolContext || '').trim(),
+        topic:         (parsed.topic || '').trim(),
+        autoAppend:    parsed.autoAppend !== false
+      };
+    }
+  } catch (e) {
+    console.warn('[ContextProfile] Failed to load:', e);
+  }
+  syncContextInputsFromState();
+  renderContextSummary();
+}
+
+function syncContextInputsFromState() {
+  const p = state.classroomProfile;
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+  setVal('ctx-subject', p.subject);
+  setVal('ctx-grade', p.grade);
+  setVal('ctx-student-count', p.studentCount);
+  setVal('ctx-school-context', p.schoolContext);
+  setVal('ctx-topic', p.topic);
+  const chk = document.getElementById('ctx-auto-append');
+  if (chk) chk.checked = p.autoAppend !== false;
+}
+
+function saveClassroomProfile() {
+  const getVal = id => (document.getElementById(id)?.value || '').trim();
+  state.classroomProfile = {
+    subject:       getVal('ctx-subject'),
+    grade:         getVal('ctx-grade'),
+    studentCount:  getVal('ctx-student-count'),
+    schoolContext: getVal('ctx-school-context'),
+    topic:         getVal('ctx-topic'),
+    autoAppend:    document.getElementById('ctx-auto-append')?.checked !== false
+  };
+  try {
+    localStorage.setItem(CLASSROOM_PROFILE_KEY, JSON.stringify(state.classroomProfile));
+  } catch {}
+  renderContextSummary();
+  toggleContextForm(false);
+  if (state.homeMode === 'playbooks' && state.activePlaybookSlug) {
+    openPlaybook(state.activePlaybookSlug, state.activeMissionId, true);
+  }
+  if (state.currentPrompt) {
+    openPromptModal(state.currentPrompt.id);
+  }
+  showToast('บันทึกบริบทห้องเรียนแล้ว! ระบบจะเติมให้อัตโนมัติก่อนคัดลอกทุก Prompt ✨', 'success');
+}
+
+function clearClassroomProfile() {
+  state.classroomProfile = {
+    subject: '', grade: '', studentCount: '', schoolContext: '', topic: '', autoAppend: true
+  };
+  try {
+    localStorage.removeItem(CLASSROOM_PROFILE_KEY);
+  } catch {}
+  syncContextInputsFromState();
+  renderContextSummary();
+  if (state.homeMode === 'playbooks' && state.activePlaybookSlug) {
+    openPlaybook(state.activePlaybookSlug, state.activeMissionId, true);
+  }
+  if (state.currentPrompt) {
+    openPromptModal(state.currentPrompt.id);
+  }
+  showToast('ล้างค่าโปรไฟล์ห้องเรียนเรียบร้อยแล้ว', 'info');
+}
+
+function toggleContextForm(forceOpen) {
+  const body = document.getElementById('ctx-form-body');
+  const btn  = document.getElementById('ctx-toggle-btn');
+  if (!body) return;
+  const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : body.classList.contains('hidden');
+  body.classList.toggle('hidden', !shouldOpen);
+  if (btn) {
+    btn.textContent = shouldOpen ? '▲ ซ่อนฟอร์ม' : '✏️ ตั้งค่าบริบทห้องเรียน';
+  }
+}
+
+function renderContextSummary() {
+  const p = state.classroomProfile;
+  const badge = document.getElementById('ctx-status-badge');
+  const pillsEl = document.getElementById('ctx-summary-pills');
+  const items = [
+    p.subject       && { label: 'วิชา', val: p.subject },
+    p.grade         && { label: 'ชั้น', val: p.grade },
+    p.studentCount  && { label: 'เด็ก', val: p.studentCount },
+    p.topic         && { label: 'เรื่อง', val: p.topic },
+    p.schoolContext && { label: 'บริบท', val: p.schoolContext }
+  ].filter(Boolean);
+
+  if (badge) {
+    badge.textContent = items.length > 0 ? `พร้อมเติมอัตโนมัติ (${items.length})` : 'ยังไม่ได้ตั้งค่า';
+    badge.classList.toggle('ready', items.length > 0);
+  }
+
+  if (pillsEl) {
+    if (items.length === 0) {
+      pillsEl.innerHTML = 'กรอกครั้งเดียว ระบบจะเติม <strong>[วิชา] [ระดับชั้น] [บริบท]</strong> แทนให้อัตโนมัติก่อนคัดลอกทุก Prompt';
+    } else {
+      pillsEl.innerHTML = items.map(it =>
+        `<span class="ctx-pill"><strong>${escapeHtml(it.label)}:</strong> ${escapeHtml(it.val)}</span>`
+      ).join('');
+    }
+  }
+}
+
+/**
+ * Inject saved classroom context values into bracketed placeholders and optionally append
+ * remaining classroom context metadata. Returns segmented output + plain text.
+ */
+function applyClassroomContextWithSegments(rawContent, promptObj = null) {
+  const text = rawContent || '';
+  const p = state.classroomProfile || {};
+
+  const rules = [
+    {
+      key: 'subject',
+      value: p.subject,
+      label: 'วิชา/กลุ่มสาระ',
+      regex: /^\[(วิชา|ชื่อวิชา[^\]\n]*|กลุ่มสาระ|กลุ่มสาระ\/วิชา[^\]\n]*|รายวิชา[^\]\n]*)\]$/
+    },
+    {
+      key: 'grade',
+      value: p.grade,
+      label: 'ระดับชั้น',
+      regex: /^\[(ระดับชั้น|ระดับชั้น[^\]\n]{0,22}|ชั้น\/ระดับ|ช่วงชั้น)\]$/
+    },
+    {
+      key: 'studentCount',
+      value: p.studentCount,
+      label: 'จำนวนนักเรียน',
+      regex: /^\[(จำนวนนักเรียน[^\]\n]*|กลุ่ม\/จำนวน)\]$/
+    },
+    {
+      key: 'schoolContext',
+      value: p.schoolContext,
+      label: 'บริบทโรงเรียน/ชุมชน',
+      regex: /^\[(ประเภทโรงเรียน|บริบทโรงเรียน[^\]\n]*|บริบทชุมชน[^\]\n]*|โรงเรียน|ชื่อโรงเรียน[^\]\n]*|ระบุชื่อโรงเรียน[^\]\n]*)\]$/
+    },
+    {
+      key: 'topic',
+      value: p.topic,
+      label: 'หัวข้อ/หน่วย',
+      regex: /^\[(หัวข้อ|ชื่อหน่วย|ชื่อเรื่อง|หน่วยการเรียนรู้[^\]\n]*|เรื่องที่สอน[^\]\n]*)\]$/
+    }
+  ];
+
+  const matchedKeys = new Set();
+  let filledCount = 0;
+  const segments = [];
+
+  // Split by any single-line [placeholder] token
+  const parts = text.split(/(\[[^\[\]\n]{1,60}\])/g);
+  for (const part of parts) {
+    if (!part) continue;
+    let replaced = false;
+    if (part.startsWith('[') && part.endsWith(']')) {
+      for (const rule of rules) {
+        if (rule.value && rule.regex.test(part)) {
+          segments.push({ type: 'filled', value: rule.value });
+          matchedKeys.add(rule.key);
+          filledCount++;
+          replaced = true;
+          break;
+        }
+      }
+    }
+    if (!replaced) {
+      segments.push({ type: 'text', value: part });
+    }
+  }
+
+  let appended = false;
+  const missingDetails = rules
+    .filter(r => r.value && !matchedKeys.has(r.key))
+    .map(r => `${r.label}: ${r.value}`);
+
+  if (p.autoAppend !== false && missingDetails.length > 0 && (!promptObj || promptObj.id !== 'b1_1_1')) {
+    const appendix = `\n\n---\nบริบทห้องเรียนของฉัน: ${missingDetails.join(' | ')}`;
+    segments.push({ type: 'text', value: '\n\n---\n' });
+    segments.push({ type: 'filled', value: `บริบทห้องเรียนของฉัน: ${missingDetails.join(' | ')}` });
+    appended = true;
+    void appendix;
+  }
+
+  return {
+    segments,
+    text: segments.map(s => s.value).join(''),
+    filledCount,
+    appended
+  };
+}
+
+function applyClassroomContext(rawContent, promptObj = null) {
+  const res = applyClassroomContextWithSegments(rawContent, promptObj);
+  return { text: res.text, filledCount: res.filledCount, appended: res.appended };
+}
+
+/* ─── PHASE 1: DUAL-MODE PLAYBOOKS & URL ROUTER ─── */
+function loadPlaybookProgress() {
+  try {
+    const raw = localStorage.getItem(PLAYBOOK_STEPS_KEY);
+    if (raw) state.completedSteps = JSON.parse(raw) || {};
+  } catch {
+    state.completedSteps = {};
+  }
+}
+
+function togglePlaybookStepDone(slug, stepIdx) {
+  const key = `${slug}::${stepIdx}`;
+  state.completedSteps[key] = !state.completedSteps[key];
+  try {
+    localStorage.setItem(PLAYBOOK_STEPS_KEY, JSON.stringify(state.completedSteps));
+  } catch {}
+  openPlaybook(slug, state.activeMissionId, true);
+}
+
+function switchHomeMode(mode, skipUrlReset = false) {
+  if (state.currentView !== 'home') navigateTo('home');
+  state.homeMode = (mode === 'library') ? 'library' : 'playbooks';
+
+  const pbSection  = document.getElementById('playbooks-view-section');
+  const libSection = document.getElementById('library-view-section');
+  const libHero    = document.getElementById('library-hero-controls');
+  const btnPb      = document.getElementById('mode-btn-playbooks');
+  const btnLib     = document.getElementById('mode-btn-library');
+
+  const isPb = state.homeMode === 'playbooks';
+  if (pbSection)  pbSection.classList.toggle('hidden', !isPb);
+  if (libSection) libSection.classList.toggle('hidden', isPb);
+  if (libHero)    libHero.classList.toggle('hidden', isPb);
+  if (btnPb)      btnPb.classList.toggle('active', isPb);
+  if (btnLib)     btnLib.classList.toggle('active', !isPb);
+
+  if (isPb) {
+    renderPlaybooks();
+    if (!state.activePlaybookSlug) {
+      document.getElementById('playbooks-catalog-wrap')?.classList.remove('hidden');
+      document.getElementById('playbook-detail-container')?.classList.add('hidden');
+    }
+    if (!skipUrlReset && !state.activePlaybookSlug && window.location.search) {
+      history.replaceState(null, '', window.location.pathname);
+    }
+  } else {
+    if (!skipUrlReset && window.location.search) {
+      history.replaceState(null, '', window.location.pathname);
+    }
+    applySortAndFilter();
+  }
+
+  updateSidebarActive();
+}
+
+function filterPlaybooksByCategory(category) {
+  state.activePlaybookCategory = category || 'all';
+  document.querySelectorAll('.playbook-cat-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.pcat === state.activePlaybookCategory);
+  });
+  renderPlaybooks();
+}
+
+function renderPlaybooks() {
+  const grid = document.getElementById('playbooks-grid');
+  if (!grid || typeof PLAYBOOKS_DATA === 'undefined') return;
+
+  const list = PLAYBOOKS_DATA.filter(pb =>
+    state.activePlaybookCategory === 'all' || pb.category === state.activePlaybookCategory
+  );
+
+  grid.innerHTML = list.map(pb => {
+    const doneCount = pb.steps.filter((_, idx) => !!state.completedSteps[`${pb.slug}::${idx}`]).length;
+    const badgeClass = pb.category === 'daily' ? 'daily' : 'annual';
+    const progressTag = doneCount > 0
+      ? `<span class="pb-progress-pill">${doneCount}/${pb.steps.length} ขั้นแล้ว</span>` : '';
+
+    return `
+      <div class="playbook-card" style="--pb-accent:${pb.color}" onclick="openPlaybook('${pb.slug}')">
+        <div class="pb-card-top">
+          <span class="pb-cat-pill ${badgeClass}">${escapeHtml(pb.season || pb.categoryLabel)}</span>
+          ${progressTag}
+          <span class="pb-time-pill">⏱️ ${escapeHtml(pb.estimatedTime)}</span>
+        </div>
+        <div class="pb-card-title-row">
+          <span class="pb-icon">${pb.icon}</span>
+          <h3 class="pb-title">${escapeHtml(pb.title)}</h3>
+        </div>
+        <p class="pb-pain">${escapeHtml(pb.painPoint)}</p>
+        <div class="pb-outcome-box">
+          <span class="pb-outcome-label">ผลลัพธ์ที่ได้:</span> ${escapeHtml(pb.outcome)}
+        </div>
+        <div class="pb-card-footer">
+          <span class="pb-steps-count">🔗 ${pb.steps.length} ขั้นตอนต่อเนื่อง</span>
+          <span class="pb-open-cta">เปิด Playbook →</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openPlaybook(slug, missionId = null, skipUrlUpdate = false) {
+  if (typeof PLAYBOOKS_DATA === 'undefined') return;
+  const pb = PLAYBOOKS_DATA.find(x => x.slug === slug);
+  if (!pb) return;
+
+  state.activePlaybookSlug = slug;
+  if (missionId) state.activeMissionId = missionId;
+
+  const catalogWrap = document.getElementById('playbooks-catalog-wrap');
+  const detailWrap  = document.getElementById('playbook-detail-container');
+  if (catalogWrap) catalogWrap.classList.add('hidden');
+  if (detailWrap)  detailWrap.classList.remove('hidden');
+
+  // Show mission banner only if launched via ?mission=
+  const mBanner = document.getElementById('mission-arrival-banner');
+  const mText   = document.getElementById('mission-arrival-text');
+  if (mBanner) {
+    if (state.activeMissionId) {
+      if (mText) {
+        mText.innerHTML = `🎯 <strong>เชื่อมต่อจากภารกิจที่ ${escapeHtml(state.activeMissionId)}</strong> — เส้นทาง Prompt จบงานทีละขั้นตอนพร้อมใช้งานด้านล่าง`;
+      }
+      mBanner.classList.remove('hidden');
+    } else {
+      mBanner.classList.add('hidden');
+    }
+  }
+
+  const doneCount = pb.steps.filter((_, idx) => !!state.completedSteps[`${pb.slug}::${idx}`]).length;
+
+  const stepsHtml = pb.steps.map((step, idx) => {
+    const p = PROMPTS_DATA.find(x => x.id === step.promptId);
+    if (!p) return '';
+    const isDone = !!state.completedSteps[`${pb.slug}::${idx}`];
+    const { text: resolvedPreview, filledCount, appended } = applyClassroomContext(p.content || '', p);
+    const hasAuto = filledCount > 0 || appended;
+
+    return `
+      <div class="playbook-step-card book-${p.book} ${isDone ? 'step-done' : ''}">
+        <div class="step-card-header">
+          <div class="step-header-left">
+            <span class="step-num-badge" style="background:${pb.color}">${idx + 1}</span>
+            <div>
+              <div class="step-title-line">${escapeHtml(step.stepTitle)}</div>
+              <div class="step-goal-line">${escapeHtml(step.goal)}</div>
+            </div>
+          </div>
+          <label class="step-check-label" onclick="event.stopPropagation()">
+            <input type="checkbox" ${isDone ? 'checked' : ''} onchange="togglePlaybookStepDone('${pb.slug}', ${idx})" />
+            <span>ทำแล้ว</span>
+          </label>
+        </div>
+
+        <div class="step-prompt-meta">
+          <span class="card-book-badge book${p.book}">เล่ม ${p.book}</span>
+          <span class="card-num">${escapeHtml(p.promptNum)}</span>
+          <strong class="step-prompt-name">${escapeHtml(p.title)}</strong>
+          ${hasAuto ? '<span class="step-autofill-tag">✨ เติมบริบทแล้ว</span>' : ''}
+        </div>
+
+        <p class="step-prompt-preview">${escapeHtml(truncate(resolvedPreview, 190))}</p>
+
+        <div class="step-actions-row">
+          <button type="button" class="btn-copy" data-id="${p.id}" onclick="copyPrompt('${p.id}')">📋 คัดลอกขั้นนี้</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="openPromptModal('${p.id}')">👁️ ดูเต็ม / เปิดใน AI</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  if (detailWrap) {
+    detailWrap.innerHTML = `
+      <div class="playbook-detail-header" style="--pb-accent:${pb.color}">
+        <button type="button" class="pb-back-btn" onclick="closePlaybookDetail()">← กลับไปดู Playbooks ทั้งหมด</button>
+        <div class="pb-detail-title-wrap">
+          <span class="pb-detail-icon">${pb.icon}</span>
+          <div>
+            <div class="pb-detail-badges">
+              <span class="pb-cat-pill ${pb.category === 'daily' ? 'daily' : 'annual'}">${escapeHtml(pb.categoryLabel)}</span>
+              <span class="pb-time-pill">⏱️ ${escapeHtml(pb.estimatedTime)}</span>
+              <span class="pb-progress-pill">ความคืบหน้า: ${doneCount}/${pb.steps.length} ขั้น</span>
+            </div>
+            <h2 class="pb-detail-title">${escapeHtml(pb.title)}</h2>
+            <p class="pb-detail-pain"><strong>โจทย์หน้างาน:</strong> ${escapeHtml(pb.painPoint)}</p>
+            <p class="pb-detail-outcome"><strong>🎯 ผลลัพธ์ปลายทาง:</strong> ${escapeHtml(pb.outcome)}</p>
+          </div>
+        </div>
+      </div>
+      <div class="playbook-steps-list">${stepsHtml}</div>
+    `;
+  }
+
+  if (!skipUrlUpdate && !state.activeMissionId) {
+    const newUrl = `${window.location.pathname}?playbook=${encodeURIComponent(slug)}`;
+    history.replaceState(null, '', newUrl);
+  }
+}
+
+function closePlaybookDetail() {
+  state.activePlaybookSlug = null;
+  state.activeMissionId = null;
+  document.getElementById('mission-arrival-banner')?.classList.add('hidden');
+  document.getElementById('playbook-detail-container')?.classList.add('hidden');
+  document.getElementById('playbooks-catalog-wrap')?.classList.remove('hidden');
+  renderPlaybooks();
+  if (window.location.search) {
+    history.replaceState(null, '', window.location.pathname);
+  }
+}
+
+function dismissMissionBanner() {
+  closePlaybookDetail();
+}
+
+window.syncDynamicCounts = syncDynamicCounts;
+window.loadClassroomProfile = loadClassroomProfile;
+window.saveClassroomProfile = saveClassroomProfile;
+window.clearClassroomProfile = clearClassroomProfile;
+window.toggleContextForm = toggleContextForm;
+window.switchHomeMode = switchHomeMode;
+window.filterPlaybooksByCategory = filterPlaybooksByCategory;
+window.openPlaybook = openPlaybook;
+window.closePlaybookDetail = closePlaybookDetail;
+window.dismissMissionBanner = dismissMissionBanner;
+window.togglePlaybookStepDone = togglePlaybookStepDone;
 
 

@@ -3467,3 +3467,583 @@ body.dark-mode {
   background: var(--qa-purple-light);
   color: var(--qa-purple);
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   PHASE 1 & 2: CLASSROOM CONTEXT BAR + DUAL-MODE PLAYBOOKS
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Classroom Context Bar */
+.classroom-context-bar {
+  background: var(--card-bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  margin: 14px 0 12px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: border-color var(--transition);
+}
+.classroom-context-bar:hover {
+  border-color: var(--primary);
+}
+.ctx-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+.ctx-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.ctx-icon {
+  font-size: 20px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+.ctx-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.ctx-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--border);
+  color: var(--text-muted);
+}
+.ctx-badge.ready {
+  background: var(--book1-light);
+  color: var(--book1);
+  border: 1px solid var(--book1);
+}
+.ctx-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.ctx-pill {
+  background: var(--primary-light);
+  color: var(--primary);
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.ctx-toggle-btn {
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all var(--transition);
+}
+.ctx-toggle-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.ctx-form-body {
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.ctx-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.ctx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ctx-field-wide {
+  grid-column: 1 / -1;
+}
+.ctx-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.ctx-field input {
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color var(--transition);
+}
+.ctx-field input:focus {
+  border-color: var(--primary);
+}
+.ctx-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ctx-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.ctx-actions {
+  display: flex;
+  gap: 8px;
+}
+.btn-sm {
+  padding: 6px 13px !important;
+  font-size: 12.5px !important;
+}
+
+/* Home Dual-Mode Switcher */
+.home-mode-switcher {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 12px;
+  padding: 5px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.mode-tab-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.mode-tab-btn:hover {
+  color: var(--text);
+  background: var(--bg);
+}
+.mode-tab-btn.active {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+/* External Mission Arrival Banner */
+.mission-arrival-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: var(--radius);
+  background: var(--primary-light);
+  border: 1.5px solid var(--primary);
+  color: var(--text);
+  font-size: 13.5px;
+}
+.mission-arrival-close {
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--primary);
+  background: var(--card-bg);
+  color: var(--primary);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Playbooks Category Bar & Cards Grid */
+.playbook-cat-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.playbook-cat-btn {
+  padding: 7px 15px;
+  border-radius: 50px;
+  border: 1.5px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.playbook-cat-btn:hover,
+.playbook-cat-btn.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.playbooks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.playbook-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--pb-accent, var(--primary));
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.playbook-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+.pb-card-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pb-cat-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.pb-cat-pill.daily {
+  background: var(--book1-light);
+  color: var(--book1);
+}
+.pb-cat-pill.annual {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+.pb-time-pill {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.pb-progress-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #92400E;
+}
+body.dark-mode .pb-progress-pill {
+  background: #451A03;
+  color: #FCD34D;
+}
+.pb-card-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.pb-icon {
+  font-size: 24px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+.pb-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.35;
+}
+.pb-pain {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.pb-outcome-box {
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  border-left: 3px solid var(--pb-accent, var(--primary));
+}
+.pb-outcome-label {
+  font-weight: 700;
+}
+.pb-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 12.5px;
+}
+.pb-steps-count {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.pb-open-cta {
+  color: var(--pb-accent, var(--primary));
+  font-weight: 700;
+}
+
+/* Playbook Detail Pipeline View */
+.playbook-detail-header {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--pb-accent, var(--primary));
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.pb-back-btn {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  font-family: var(--font);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 12px;
+  padding: 0;
+}
+.pb-back-btn:hover {
+  text-decoration: underline;
+}
+.pb-detail-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.pb-detail-icon {
+  font-size: 36px;
+  line-height: 1.1;
+  flex-shrink: 0;
+}
+.pb-detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.pb-detail-badges .pb-time-pill {
+  margin-left: 0;
+}
+.pb-detail-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.pb-detail-pain,
+.pb-detail-outcome {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.pb-detail-outcome {
+  color: var(--text);
+}
+
+.playbook-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.playbook-step-card {
+  background: var(--card-bg);
+  border: 1.5px solid var(--border);
+  border-left: 5px solid var(--primary);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  transition: opacity var(--transition), border-color var(--transition);
+}
+.playbook-step-card.book-1 { border-left-color: var(--book1); }
+.playbook-step-card.book-2 { border-left-color: var(--book2); }
+.playbook-step-card.book-3 { border-left-color: var(--book3); }
+.playbook-step-card.step-done {
+  opacity: 0.78;
+  background: var(--bg);
+}
+.step-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.step-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.step-num-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.step-title-line {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.step-goal-line {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.step-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.step-prompt-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.step-prompt-name {
+  color: var(--text);
+}
+.step-autofill-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--book1-light);
+  color: var(--book1);
+}
+.step-prompt-preview {
+  font-size: 13px;
+  color: var(--text-muted);
+  background: var(--bg);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+.step-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Modal Auto-Fill Indicator & Highlight */
+.modal-autofill-badge {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.modal-autofill-badge.active {
+  background: var(--book1-light);
+  border-color: var(--book1);
+  color: var(--book1);
+}
+.af-edit-link {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.placeholder-filled {
+  background: var(--book1-light);
+  color: var(--book1);
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border-bottom: 1.5px dashed var(--book1);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .ctx-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ctx-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .home-mode-switcher {
+    flex-direction: column;
+  }
+  .playbooks-grid {
+    grid-template-columns: 1fr;
+  }
+  .mission-arrival-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .pb-detail-title-wrap {
+    flex-direction: column;
+  }
+}

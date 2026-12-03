@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="คลัง AI Prompt สำหรับครูไทย — 325+ Prompts ครบทุกงาน สอน วัดผล เอกสาร" />
+  <meta name="description" content="คลัง AI Prompt และ Playbooks สำหรับครูไทย — 340 Prompts & 10 Playbooks ครบทุกงาน สอน วัดผล เอกสาร ประกันคุณภาพ" />
   <title>AI Prompt ครูไทย</title>
   <!-- Google Fonts — async (ไม่ block render ถ้า offline) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,7 +13,7 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=Kanit:wght@600;700;800&display=swap" />
   </noscript>
-  <link rel="stylesheet" href="style.css?v=1.3.9" />
+  <link rel="stylesheet" href="style.css?v=1.4.0" />
 </head>
 <body class="light-mode">
 
@@ -79,22 +79,27 @@
 <div class="app-layout">
   <aside class="sidebar" id="sidebar">
     <nav class="sidebar-nav">
-      <h3 class="nav-section-label">เล่มและบท</h3>
-      <button class="nav-item active" data-filter="all" onclick="filterByBook(null)">
-        <span>📚</span> ทั้งหมด <span class="chip" id="total-count">325+</span>
+      <h3 class="nav-section-label">โหมดใช้งาน</h3>
+      <button class="nav-item active" id="sidebar-playbooks-btn" data-mode="playbooks" onclick="switchHomeMode('playbooks')">
+        <span>🧭</span> โจทย์งานครู (Playbooks) <span class="chip purple" id="sidebar-playbooks-count">10</span>
+      </button>
+      <hr class="sidebar-divider" />
+      <h3 class="nav-section-label">คลังเต็ม (เล่มและบท)</h3>
+      <button class="nav-item" data-filter="all" onclick="filterByBook(null)">
+        <span>📚</span> ทั้งหมด <span class="chip" id="total-count">340</span>
       </button>
       <div class="nav-book" data-book="1">
         <button class="nav-item nav-book-header" onclick="toggleBook(1)">
           <span>📗</span>
           <span class="nav-book-label">เล่ม 1 — ลดงานสอน</span>
-          <span class="chip green">100</span>
+          <span class="chip green">111</span>
           <span class="chevron">▸</span>
         </button>
         <div class="nav-chapters" id="chapters-1" style="display:none">
           <button class="nav-chapter" data-book="1" data-chapter="1" onclick="filterByChapter(1,1)">บทที่ 1: รู้จัก AI <span class="chip">10</span></button>
           <button class="nav-chapter" data-book="1" data-chapter="2" onclick="filterByChapter(1,2)">บทที่ 2: ออกแบบแผนฯ <span class="chip">30</span></button>
           <button class="nav-chapter" data-book="1" data-chapter="3" onclick="filterByChapter(1,3)">บทที่ 3: สร้างสื่อ <span class="chip">25</span></button>
-          <button class="nav-chapter" data-book="1" data-chapter="4" onclick="filterByChapter(1,4)">บทที่ 4: Active Learning <span class="chip">25</span></button>
+          <button class="nav-chapter" data-book="1" data-chapter="4" onclick="filterByChapter(1,4)">บทที่ 4: Active Learning <span class="chip">26</span></button>
           <button class="nav-chapter" data-book="1" data-chapter="5" onclick="filterByChapter(1,5)">บทที่ 5: สื่อดิจิทัล <span class="chip">20</span></button>
         </div>
       </div>
@@ -102,7 +107,7 @@
         <button class="nav-item nav-book-header" onclick="toggleBook(2)">
           <span>📘</span>
           <span class="nav-book-label">เล่ม 2 — วัดผล</span>
-          <span class="chip blue">110</span>
+          <span class="chip blue">120</span>
           <span class="chevron">▸</span>
         </button>
         <div class="nav-chapters" id="chapters-2" style="display:none">
@@ -117,16 +122,16 @@
         <button class="nav-item nav-book-header" onclick="toggleBook(3)">
           <span>📙</span>
           <span class="nav-book-label">เล่ม 3 — เอกสาร &amp; QA</span>
-          <span class="chip red">121</span>
+          <span class="chip red">109</span>
           <span class="chevron">▸</span>
         </button>
         <div class="nav-chapters" id="chapters-3" style="display:none">
           <button class="nav-chapter" data-book="3" data-chapter="1" onclick="filterByChapter(3,1)">บทที่ 1: หนังสือราชการ <span class="chip">20</span></button>
-          <button class="nav-chapter" data-book="3" data-chapter="2" onclick="filterByChapter(3,2)">บทที่ 2: รายงานโครงการ <span class="chip">15</span></button>
-          <button class="nav-chapter" data-book="3" data-chapter="3" onclick="filterByChapter(3,3)">บทที่ 3: วิจัย CAR <span class="chip">30</span></button>
+          <button class="nav-chapter" data-book="3" data-chapter="2" onclick="filterByChapter(3,2)">บทที่ 2: รายงานโครงการ <span class="chip">16</span></button>
+          <button class="nav-chapter" data-book="3" data-chapter="3" onclick="filterByChapter(3,3)">บทที่ 3: วิจัย CAR <span class="chip">16</span></button>
           <button class="nav-chapter" data-book="3" data-chapter="4" onclick="filterByChapter(3,4)">บทที่ 4: วPA <span class="chip">20</span></button>
           <button class="nav-chapter" data-book="3" data-chapter="5" onclick="filterByChapter(3,5)">บทที่ 5: SAR <span class="chip">15</span></button>
-          <button class="nav-chapter" data-book="3" data-chapter="6" onclick="filterByChapter(3,6)">บทที่ 6: Portfolio &amp; PLC <span class="chip">15</span></button>
+          <button class="nav-chapter" data-book="3" data-chapter="6" onclick="filterByChapter(3,6)">บทที่ 6: Portfolio &amp; PLC <span class="chip">16</span></button>
           <button class="nav-chapter" data-book="3" data-chapter="7" onclick="filterByChapter(3,7)">บทที่ 7: ประกันคุณภาพ &amp; นิเทศ (QA) <span class="chip purple">6</span></button>
         </div>
       </div>
@@ -144,53 +149,136 @@
     <div id="view-home" class="view active">
       <section class="hero">
         <div class="hero-stats">
-          <div class="stat-card"><div class="stat-num">325+</div><div class="stat-label">Prompts</div></div>
-          <div class="stat-card"><div class="stat-num">3</div><div class="stat-label">เล่ม</div></div>
-          <div class="stat-card"><div class="stat-num">19</div><div class="stat-label">บท/หมวด</div></div>
+          <div class="stat-card"><div class="stat-num" id="hero-stat-playbooks">10</div><div class="stat-label">Playbooks งานครู</div></div>
+          <div class="stat-card"><div class="stat-num" id="hero-stat-prompts">340</div><div class="stat-label">Prompts</div></div>
+          <div class="stat-card"><div class="stat-num" id="hero-stat-chapters">17</div><div class="stat-label">บท/หมวด</div></div>
           <div class="stat-card"><div class="stat-num">5</div><div class="stat-label">กฎหมายอ้างอิง</div></div>
         </div>
 
-        <!-- Quick Guide Banner -->
-        <div class="guide-banner" onclick="openGuideModal()">
-          <div class="guide-banner-left">
-            <span class="guide-banner-badge">💡 แนะนำเริ่มต้น</span>
-            <span class="guide-banner-title">เปิด Session ใหม่ใน AI ให้คัดลอก <strong>Prompt 1.1 Master Context</strong> ไปวางก่อนเสมอ!</span>
+        <!-- Classroom Context Auto-Fill Bar (Phase 2) -->
+        <div class="classroom-context-bar" id="classroom-context-bar">
+          <div class="ctx-header" onclick="toggleContextForm()">
+            <div class="ctx-header-left">
+              <span class="ctx-icon">✨</span>
+              <div>
+                <div class="ctx-title">โปรไฟล์ห้องเรียนของฉัน <span class="ctx-badge" id="ctx-status-badge">ยังไม่ได้ตั้งค่า</span></div>
+                <div class="ctx-summary-pills" id="ctx-summary-pills">กรอกครั้งเดียว ระบบจะเติม [วิชา] [ระดับชั้น] [บริบท] แทนให้อัตโนมัติก่อนคัดลอกทุก Prompt</div>
+              </div>
+            </div>
+            <button type="button" class="ctx-toggle-btn" id="ctx-toggle-btn" onclick="event.stopPropagation(); toggleContextForm()">✏️ ตั้งค่าบริบทห้องเรียน</button>
           </div>
-          <button class="guide-banner-btn" onclick="event.stopPropagation(); openGuideModal()">ดู 3 ขั้นตอน →</button>
+          <div class="ctx-form-body hidden" id="ctx-form-body">
+            <div class="ctx-form-grid">
+              <div class="ctx-field">
+                <label for="ctx-subject">กลุ่มสาระ / วิชา</label>
+                <input type="text" id="ctx-subject" placeholder="เช่น คณิตศาสตร์ / ภาษาไทย" />
+              </div>
+              <div class="ctx-field">
+                <label for="ctx-grade">ระดับชั้น</label>
+                <input type="text" id="ctx-grade" placeholder="เช่น ป.4 / ม.2" />
+              </div>
+              <div class="ctx-field">
+                <label for="ctx-student-count">จำนวนนักเรียน</label>
+                <input type="text" id="ctx-student-count" placeholder="เช่น 28 คน" />
+              </div>
+              <div class="ctx-field">
+                <label for="ctx-topic">หัวข้อ / หน่วยที่กำลังสอน</label>
+                <input type="text" id="ctx-topic" placeholder="เช่น เศษส่วนและร้อยละ" />
+              </div>
+              <div class="ctx-field ctx-field-wide">
+                <label for="ctx-school-context">บริบทโรงเรียน / ชุมชน / ลักษณะผู้เรียน</label>
+                <input type="text" id="ctx-school-context" placeholder="เช่น โรงเรียนขนาดเล็ก ชุมชนเกษตร นักเรียนชอบกิจกรรมลงมือทำ" />
+              </div>
+            </div>
+            <div class="ctx-footer-row">
+              <label class="ctx-checkbox-label">
+                <input type="checkbox" id="ctx-auto-append" checked />
+                <span>แนบบริบทห้องเรียนต่อท้ายอัตโนมัติ หาก Prompt ไม่มีช่อง [วิชา]/[ระดับชั้น]</span>
+              </label>
+              <div class="ctx-actions">
+                <button type="button" class="btn-secondary btn-sm" onclick="clearClassroomProfile()">ล้างค่า</button>
+                <button type="button" class="btn-primary btn-sm" onclick="saveClassroomProfile()">💾 บันทึก &amp; เติมอัตโนมัติ</button>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="situation-bar">
-          <span class="situation-label">🎯 เลือกตามสถานการณ์:</span>
-          <button class="situation-btn active" onclick="filterBySituation('all')">ทั้งหมด</button>
-          <button class="situation-btn green" onclick="filterBySituation('สอน')">📗 งานสอน</button>
-          <button class="situation-btn blue" onclick="filterBySituation('วัดผล')">📘 วัดผล</button>
-          <button class="situation-btn red" onclick="filterBySituation('เอกสาร')">📙 เอกสาร</button>
-          <button class="situation-btn purple" data-situation="ประกันคุณภาพ" onclick="filterBySituation('ประกันคุณภาพ')">🔍 ประกันคุณภาพ & นิเทศ</button>
+        <!-- Home Dual-Mode Switcher -->
+        <div class="home-mode-switcher" id="home-mode-switcher">
+          <button type="button" class="mode-tab-btn active" id="mode-btn-playbooks" onclick="switchHomeMode('playbooks')">
+            <span>🧭</span> โหมดแก้โจทย์งานครู (10 Playbooks)
+          </button>
+          <button type="button" class="mode-tab-btn" id="mode-btn-library" onclick="switchHomeMode('library')">
+            <span>📚</span> คลัง Prompt ทั้งหมด (<span id="mode-lib-count">340</span> ใบ)
+          </button>
         </div>
-        <div class="tags-bar" id="tags-bar"></div>
+
+        <div id="library-hero-controls" class="hidden">
+          <!-- Quick Guide Banner -->
+          <div class="guide-banner" onclick="openGuideModal()">
+            <div class="guide-banner-left">
+              <span class="guide-banner-badge">💡 แนะนำเริ่มต้น</span>
+              <span class="guide-banner-title">ตั้งค่า <strong>โปรไฟล์ห้องเรียนด้านบน</strong> หรือคัดลอก <strong>Prompt 1.1 Master Context</strong> ก่อนเริ่ม</span>
+            </div>
+            <button class="guide-banner-btn" onclick="event.stopPropagation(); openGuideModal()">ดู 3 ขั้นตอน →</button>
+          </div>
+
+          <div class="situation-bar">
+            <span class="situation-label">🎯 เลือกตามสถานการณ์:</span>
+            <button class="situation-btn active" data-situation="all" onclick="filterBySituation('all')">ทั้งหมด</button>
+            <button class="situation-btn green" data-situation="สอน" onclick="filterBySituation('สอน')">📗 งานสอน</button>
+            <button class="situation-btn blue" data-situation="วัดผล" onclick="filterBySituation('วัดผล')">📘 วัดผล</button>
+            <button class="situation-btn red" data-situation="เอกสาร" onclick="filterBySituation('เอกสาร')">📙 เอกสาร</button>
+            <button class="situation-btn purple" data-situation="ประกันคุณภาพ" onclick="filterBySituation('ประกันคุณภาพ')">🔍 ประกันคุณภาพ &amp; นิเทศ</button>
+          </div>
+          <div class="tags-bar" id="tags-bar"></div>
+        </div>
       </section>
-      <div class="filter-bar">
-        <div class="filter-left">
-          <span class="result-count" id="result-count">แสดงทั้งหมด <strong>325</strong> Prompts</span>
+
+      <!-- PLAYBOOKS SECTION (Default Standalone Landing) -->
+      <div id="playbooks-view-section">
+        <div class="mission-arrival-banner hidden" id="mission-arrival-banner">
+          <div class="mission-arrival-text" id="mission-arrival-text">🎯 เชื่อมต่อจากภารกิจ — เส้นทาง Prompt พร้อมใช้งานตามลำดับขั้นตอนด้านล่าง</div>
+          <button type="button" class="mission-arrival-close" onclick="dismissMissionBanner()">ดู Playbook ทั้งหมด</button>
         </div>
-        <div class="filter-right">
-          <label class="sort-label">เรียงตาม:</label>
-          <select id="sort-select" onchange="applySortAndFilter()">
-            <option value="default">ค่าเริ่มต้น</option>
-            <option value="az">ชื่อ A-Z</option>
-            <option value="popular">ยอดนิยม</option>
-          </select>
-          <button class="view-toggle" id="view-grid-btn" onclick="setView('grid')" title="กริด">⊞</button>
-          <button class="view-toggle" id="view-list-btn" onclick="setView('list')" title="รายการ">☰</button>
+
+        <div id="playbooks-catalog-wrap">
+          <div class="playbook-cat-bar" id="playbook-cat-bar">
+            <button type="button" class="playbook-cat-btn active" data-pcat="all" onclick="filterPlaybooksByCategory('all')">🧭 ทั้งหมด (10)</button>
+            <button type="button" class="playbook-cat-btn" data-pcat="daily" onclick="filterPlaybooksByCategory('daily')">🏫 ชีวิตประจำวันในห้องเรียน (5)</button>
+            <button type="button" class="playbook-cat-btn" data-pcat="annual" onclick="filterPlaybooksByCategory('annual')">📅 ภาระงานประจำปีการศึกษา (5)</button>
+          </div>
+          <div class="playbooks-grid" id="playbooks-grid"></div>
         </div>
+
+        <div id="playbook-detail-container" class="hidden"></div>
       </div>
-      <div class="prompts-grid" id="prompts-grid">
-        <div class="loading-spinner" id="loading-spinner">
-          <div class="spinner"></div>
-          <p>กำลังโหลด Prompts...</p>
+
+      <!-- FULL LIBRARY SECTION -->
+      <div id="library-view-section" class="hidden">
+        <div class="filter-bar">
+          <div class="filter-left">
+            <span class="result-count" id="result-count">แสดงทั้งหมด <strong>340</strong> Prompts</span>
+          </div>
+          <div class="filter-right">
+            <label class="sort-label">เรียงตาม:</label>
+            <select id="sort-select" onchange="applySortAndFilter()">
+              <option value="default">ค่าเริ่มต้น</option>
+              <option value="az">ชื่อ A-Z</option>
+              <option value="popular">ยอดนิยม</option>
+            </select>
+            <button class="view-toggle" id="view-grid-btn" onclick="setView('grid')" title="กริด">⊞</button>
+            <button class="view-toggle" id="view-list-btn" onclick="setView('list')" title="รายการ">☰</button>
+          </div>
         </div>
+        <div class="prompts-grid" id="prompts-grid">
+          <div class="loading-spinner" id="loading-spinner">
+            <div class="spinner"></div>
+            <p>กำลังโหลด Prompts...</p>
+          </div>
+        </div>
+        <div class="pagination" id="pagination"></div>
       </div>
-      <div class="pagination" id="pagination"></div>
     </div>
 
     <div id="view-favorites" class="view hidden">
@@ -494,6 +582,7 @@
       <h2 class="modal-title" id="modal-title">Master Context</h2>
     </div>
     <div class="modal-body">
+      <div class="modal-autofill-badge" id="modal-autofill-badge"></div>
       <div class="prompt-box" id="modal-prompt-box">
         <div class="prompt-content" id="modal-content"></div>
         <div class="prompt-actions">
@@ -738,11 +827,12 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="data/prompts.js?v=1.3.1"></script>
-<script src="config.js?v=1.3.7"></script>
-<script src="access.js?v=1.3.7"></script>
-<script src="app.js?v=1.3.9"></script>
-<script src="chatbot.js?v=1.3.7"></script>
+<script src="data/prompts.js?v=1.4.0"></script>
+<script src="data/playbooks.js?v=1.4.0"></script>
+<script src="config.js?v=1.4.0"></script>
+<script src="access.js?v=1.4.0"></script>
+<script src="app.js?v=1.4.0"></script>
+<script src="chatbot.js?v=1.4.0"></script>
 <script>
   // Fallback direct event handling for guide triggers
   document.addEventListener('click', function(e) {
