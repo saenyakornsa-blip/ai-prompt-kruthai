@@ -42,13 +42,13 @@ const ACCESS_CONFIG = {
 
   // ข้อความในหน้า login wall (mode C)
   loginWallTitle: 'เข้าสู่ระบบเพื่อใช้งาน AI Prompt ครูไทย',
-  loginWallSubtitle: 'สมัครสมาชิกฟรี เข้าถึง 331 Prompts พร้อมสถิติการใช้งาน',
+  loginWallSubtitle: 'สมัครสมาชิกฟรี เข้าถึง 340 Prompts & 10 Playbooks พร้อมสถิติการใช้งาน',
 };
 
 // Site configuration
 const SITE_CONFIG = {
   name: 'AI Prompt ครูไทย',
-  version: '1.3.0',
+  version: '1.4.1',
   promptsPerPage: 24,
   maxSearchSuggestions: 8,
   gaId: '',  // Google Analytics 4 ID เช่น 'G-XXXXXXXXXX'
@@ -57,6 +57,8 @@ const SITE_CONFIG = {
 // ============================================================
 // CHATBOT CONFIG — น้องครูพร้อม (AI Assistant)
 // ============================================================
+// นโยบายความปลอดภัย: ไม่ฝัง API Key ไว้ในซอร์สโค้ดสาธารณะ (BYOK-only)
+// ผู้ใช้งานสามารถใส่คีย์ Google AI Studio (AIzaSy...) ของตนเองได้ผ่านปุ่ม ⚙️ ในหน้าต่างแชท (เก็บเฉพาะในเบราว์เซอร์ของผู้ใช้)
 const CHATBOT_CONFIG = {
   enabled: true,
   botName: 'น้องครูพร้อม',
@@ -64,14 +66,12 @@ const CHATBOT_CONFIG = {
   avatarEmoji: '🤖',
   // สามารถใช้ 'gemini-3.5-flash', 'gemini-3.8-flash', หรือ 'gemini-2.5-flash'
   model: 'gemini-3.5-flash',
-  // Google AI Studio API Token (Free Tier)
-  token: 'QVEuQWI4Uk42TGExZjZRR2txbldRU2g5WVhBVC1NUVRPX1FUdExBRUhqWTd4WjVmaUpTN2c=',
   quickPrompts: [
-    '💡 ออกแบบแผนการสอน Active Learning',
-    '📝 ขอตัวอย่างข้อสอบคิดวิเคราะห์ (HOTS)',
-    '📋 ช่วยร่างข้อตกลง วPA ด้านที่ 1',
-    '🔬 แนะนำ Prompt ทำวิจัยในชั้นเรียน (CAR)',
-    '✨ ขอ Prompt Master Context ตั้งต้น'
+    '🧭 ช่วยเลือก Playbook ให้ตรงปัญหาห้องเรียน',
+    '🪜 เด็กเก่ง-เด็กอ่อนต่างกันมาก ทำใบงานยังไงดี',
+    '🏛️ เตรียมร่องรอย SAR และ สมศ. มฐ.3',
+    '📋 ช่วยร่างประเด็นท้าทาย ว.PA',
+    '🤝 สรุปบันทึกวงรอบ PLC แบบไม่เพิ่มงานพิมพ์'
   ]
 };
 

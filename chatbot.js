@@ -31,20 +31,12 @@ function initChatbot() {
     return;
   }
 
-  // Load custom API key if saved
-  const savedKey = localStorage.getItem(chatbotState.apiKeyStorageKey);
-  if (savedKey) {
-    chatbotState.apiKey = savedKey;
-  } else if (typeof CHATBOT_CONFIG !== 'undefined') {
-    if (CHATBOT_CONFIG.apiKey) {
-      chatbotState.apiKey = CHATBOT_CONFIG.apiKey;
-    } else if (CHATBOT_CONFIG.token) {
-      try {
-        chatbotState.apiKey = atob(CHATBOT_CONFIG.token);
-      } catch (e) {
-        console.warn('[Chatbot] Token decode failed:', e);
-      }
-    }
+  // Strict BYOK: load personal API key only from user's own browser localStorage
+  try {
+    const savedKey = localStorage.getItem(chatbotState.apiKeyStorageKey);
+    chatbotState.apiKey = savedKey ? savedKey.trim() : '';
+  } catch {
+    chatbotState.apiKey = '';
   }
 
   // Load chat history or welcome message
@@ -52,6 +44,7 @@ function initChatbot() {
 
   // Render widget DOM
   renderChatbotDOM();
+  updateChatbotModePill();
 
   // Setup events
   setupChatbotEvents();
@@ -72,11 +65,14 @@ function loadChatHistory() {
 
   if (!chatbotState.messages || chatbotState.messages.length === 0) {
     const botName = (typeof CHATBOT_CONFIG !== 'undefined' && CHATBOT_CONFIG.botName) || 'น้องครูพร้อม';
+    const totalCount = (typeof PROMPTS_DATA !== 'undefined' && Array.isArray(PROMPTS_DATA)) ? PROMPTS_DATA.length : 340;
+    const pbCount = (typeof PLAYBOOKS_DATA !== 'undefined' && Array.isArray(PLAYBOOKS_DATA)) ? PLAYBOOKS_DATA.length : 10;
     chatbotState.messages = [
       {
         sender: 'bot',
-        text: `สวัสดีครับคุณครู! ผม **${botName}** ผู้ช่วยอัจฉริยะประจำคลัง AI Prompt ครูไทยครับ 🎓✨\n\nผมพร้อมช่วยคุณครูค้นหา ออกแบบ ปรับแต่ง Prompt สำหรับการสอน ออกข้อสอบ งานเอกสาร วPA หรือวิจัยในชั้นเรียน สามารถสอบถามหรือคลิกเลือกหัวข้อแนะนำด้านล่างได้เลยครับ!`,
+        text: `สวัสดีครับคุณครู! ผม **${botName}** ผู้ช่วยประจำคลัง AI Prompt ครูไทย 🎓✨\n\nตอนนี้เว็บมี **${pbCount} Playbooks งานครู** (แยกตามสถานการณ์ประจำวัน + ปฏิทินปีการศึกษา), **ระบบเติมบริบทห้องเรียนอัตโนมัติ (Auto-Fill)** และคลัง **${totalCount} Prompts** พร้อมใช้งานฟรีทันทีครับ!\n\nพิมพ์ปัญหาหน้างานที่เจอ (เช่น *"เด็กเก่ง-อ่อนต่างกันมาก"*, *"เตรียมร่องรอย สมศ."*, *"สรุป PLC"*) หรือกดหัวข้อแนะนำด้านล่างได้เลยครับ`,
         timestamp: new Date().toISOString(),
+        playbooks: ['active-lesson-fast'],
         prompts: ['b1_1_1']
       }
     ];
@@ -134,33 +130,34 @@ function renderChatbotDOM() {
             <span class="chatbot-status-dot online"></span>
           </div>
           <div class="chatbot-title-wrap">
-            <div id="chatbot-title" class="chatbot-title">${botName} <span class="ai-pill">Gemini AI</span></div>
+            <div id="chatbot-title" class="chatbot-title">${botName} <span id="chatbot-mode-pill" class="ai-pill">Local AI</span></div>
             <div class="chatbot-subtitle">${botSubtitle}</div>
           </div>
         </div>
         <div class="chatbot-header-actions">
-          <button id="chatbot-settings-btn" class="chatbot-action-btn" title="ตั้งค่า API Key">⚙️</button>
+          <button id="chatbot-settings-btn" class="chatbot-action-btn" title="ตั้งค่า API Key ส่วนตัว (BYOK)">⚙️</button>
           <button id="chatbot-clear-btn" class="chatbot-action-btn" title="ล้างการสนทนา">🗑️</button>
           <button id="chatbot-close-btn" class="chatbot-action-btn close" title="ปิดหน้าต่างแชท">✕</button>
         </div>
       </div>
 
-      <!-- Settings Dropdown / Panel -->
+      <!-- Settings Dropdown / Panel (BYOK) -->
       <div id="chatbot-settings-panel" class="chatbot-settings-panel hidden">
         <div class="settings-panel-header">
-          <strong>⚙️ ตั้งค่า Google Gemini API</strong>
+          <strong>⚙️ ตั้งค่า Google AI Studio API Key (ทางเลือก)</strong>
           <button id="chatbot-settings-close" class="settings-panel-close">✕</button>
         </div>
         <p class="settings-hint">
-          ระบบพร้อมใช้งานฟรีทันทีผ่านโหมดอัจฉริยะ (Local Assistant) หรือสามารถใส่ 
-          <a href="https://aistudio.google.com/" target="_blank" rel="noopener">Google AI Studio API Key (ฟรี)</a> 
-          เพื่อความฉลาดในการตอบขั้นสูงสุด:
+          โหมด <strong>Local AI</strong> แนะนำ Playbooks และค้นหา Prompt ได้ฟรีทันที 100% หรือหากต้องการสนทนาตอบโต้อิสระสามารถใส่
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio API Key (ขึ้นต้น AIzaSy...)</a>
+          ของตนเองได้ (เก็บปลอดภัยเฉพาะในเบราว์เซอร์ของคุณเท่านั้น):
         </p>
         <div class="settings-input-row">
           <input type="password" id="chatbot-apikey-input" placeholder="AIzaSy..." value="${chatbotState.apiKey || ''}" autocomplete="off" />
           <button id="chatbot-apikey-save" class="btn-primary-sm">บันทึก</button>
+          <button id="chatbot-apikey-clear" class="btn-secondary-sm" title="ลบคีย์และกลับไปใช้ Local AI">ลบคีย์</button>
         </div>
-        <div class="settings-model-badge">โมเดลที่ใช้งาน: <code>${(typeof CHATBOT_CONFIG !== 'undefined' && CHATBOT_CONFIG.model) || 'gemini-3.5-flash'}</code> (Free Tier)</div>
+        <div class="settings-model-badge">โมเดลเมื่อใส่คีย์: <code>${(typeof CHATBOT_CONFIG !== 'undefined' && CHATBOT_CONFIG.model) || 'gemini-3.5-flash'}</code> · ไม่ใส่คีย์ใช้ Local AI ฟรี</div>
       </div>
 
       <!-- Messages Body -->
@@ -212,6 +209,29 @@ function renderChatMessages() {
 
     html += `<div class="msg-bubble ${isBot ? 'bot-bubble' : 'user-bubble'}">`;
     html += formatChatMessageText(msg.text);
+
+    // If message includes recommended Playbooks
+    if (msg.playbooks && msg.playbooks.length > 0 && typeof PLAYBOOKS_DATA !== 'undefined') {
+      html += `<div class="msg-playbook-cards">`;
+      msg.playbooks.forEach(slug => {
+        const pb = PLAYBOOKS_DATA.find(x => x.slug === slug);
+        if (pb) {
+          html += `
+            <div class="msg-playbook-card" style="--pb-accent:${pb.color}">
+              <div class="mpb-top">
+                <span class="mpb-icon">${pb.icon}</span>
+                <span class="mpb-title">${escapeHtml(pb.title)}</span>
+              </div>
+              <div class="mpb-meta">
+                <span>🔗 ${pb.steps.length} ขั้นตอน · ⏱️ ${escapeHtml(pb.estimatedTime)}</span>
+                <button class="mpb-btn" onclick="openPlaybookFromChat('${pb.slug}')">🧭 เปิด Playbook</button>
+              </div>
+            </div>
+          `;
+        }
+      });
+      html += `</div>`;
+    }
 
     // If message includes recommended prompt cards
     if (msg.prompts && msg.prompts.length > 0 && typeof PROMPTS_DATA !== 'undefined') {
@@ -299,6 +319,7 @@ function setupChatbotEvents() {
   const settingsPanel = document.getElementById('chatbot-settings-panel');
   const settingsClose = document.getElementById('chatbot-settings-close');
   const apiKeySave = document.getElementById('chatbot-apikey-save');
+  const apiKeyClear = document.getElementById('chatbot-apikey-clear');
   const input = document.getElementById('chatbot-input');
   const sendBtn = document.getElementById('chatbot-send-btn');
 
@@ -315,15 +336,32 @@ function setupChatbotEvents() {
   });
 
   apiKeySave?.addEventListener('click', () => {
-    const keyVal = document.getElementById('chatbot-apikey-input')?.value.trim();
+    const keyVal = (document.getElementById('chatbot-apikey-input')?.value || '').trim();
+    if (keyVal && keyVal.startsWith('AQ.')) {
+      if (typeof showToast === 'function') {
+        showToast('คีย์ AQ. เป็นของ Vertex AI ซึ่งใช้กับ Google AI Studio Endpoint ไม่ได้ครับ (กรุณาใช้คีย์ที่ขึ้นต้นด้วย AIzaSy...)', 'info');
+      }
+      return;
+    }
     chatbotState.apiKey = keyVal;
     if (keyVal) {
       localStorage.setItem(chatbotState.apiKeyStorageKey, keyVal);
-      if (typeof showToast === 'function') showToast('บันทึก Google Gemini API Key เรียบร้อยแล้วครับ!', 'success');
+      if (typeof showToast === 'function') showToast('บันทึก Google AI Studio API Key ส่วนตัวแล้ว!', 'success');
     } else {
       localStorage.removeItem(chatbotState.apiKeyStorageKey);
-      if (typeof showToast === 'function') showToast('เปลี่ยนเป็นโหมด Local Assistant อัจฉริยะแล้ว', 'info');
+      if (typeof showToast === 'function') showToast('เปลี่ยนเป็นโหมด Local AI ฟรีเรียบร้อยแล้ว', 'info');
     }
+    updateChatbotModePill();
+    settingsPanel?.classList.add('hidden');
+  });
+
+  apiKeyClear?.addEventListener('click', () => {
+    const keyInput = document.getElementById('chatbot-apikey-input');
+    if (keyInput) keyInput.value = '';
+    chatbotState.apiKey = '';
+    localStorage.removeItem(chatbotState.apiKeyStorageKey);
+    updateChatbotModePill();
+    if (typeof showToast === 'function') showToast('ลบ API Key แล้ว กลับมาใช้โหมด Local AI ฟรี', 'info');
     settingsPanel?.classList.add('hidden');
   });
 
@@ -414,6 +452,7 @@ async function sendChatMessage(userText) {
     chatbotState.messages.push({
       sender: 'bot',
       text: botResponse.text,
+      playbooks: botResponse.playbooks || [],
       prompts: botResponse.prompts || [],
       timestamp: new Date().toISOString()
     });
@@ -433,26 +472,33 @@ async function sendChatMessage(userText) {
 }
 
 /* ─────────────────────────────────────────────
-   GEMINI FLASH API INTEGRATION (FREE TIER)
+   GEMINI FLASH API INTEGRATION (BYOK)
 ───────────────────────────────────────────── */
 async function callGeminiAPI(userPrompt) {
   const model = (typeof CHATBOT_CONFIG !== 'undefined' && CHATBOT_CONFIG.model) || 'gemini-3.5-flash';
   const apiKey = chatbotState.apiKey;
+  const totalCount = (typeof PROMPTS_DATA !== 'undefined' && Array.isArray(PROMPTS_DATA)) ? PROMPTS_DATA.length : 340;
+  const playbooksSummary = (typeof PLAYBOOKS_DATA !== 'undefined' && Array.isArray(PLAYBOOKS_DATA))
+    ? PLAYBOOKS_DATA.map(pb => `- ${pb.slug}: ${pb.title} (${pb.category === 'daily' ? 'ประจำวัน' : 'ปีการศึกษา'})`).join('\n')
+    : '';
 
   const systemInstruction = `
 คุณคือ "น้องครูพร้อม" ผู้ช่วย AI ประจำเว็บไซต์ "คลัง AI Prompt ครูไทย" (ai-prompt-kruthai)
-บทบาทของคุณคือให้คำปรึกษา คำแนะนำ และช่วยเหลือคุณครูไทยในการประยุกต์ใช้ AI ในการจัดการเรียนการสอน
+บทบาทของคุณคือให้คำปรึกษา คำแนะนำ และช่วยเหลือคุณครูไทยในการประยุกต์ใช้ AI ในการจัดการเรียนการสอนและงานครู
 
-ข้อมูลโครงสร้างคลัง Prompt ของเว็บไซต์ (ทั้งหมด 331 รายการ ใน 3 เล่ม):
-- เล่ม 1: AI Prompt ครูไทย: ลดงานสอน (การออกแบบแผนจัดการเรียนรู้, สื่อใบงาน, Active Learning, สื่อดิจิทัล)
-- เล่ม 2: AI Prompt วัดผลผู้เรียน (Bloom's Taxonomy, ข้อสอบ HOTS, แบบประเมิน Rubric, วิเคราะห์คะแนน, แผนซ่อมเสริม)
-- เล่ม 3: AI Prompt งานเอกสารครู (หนังสือราชการ, รายงานโครงการ, วิจัยในชั้นเรียน CAR, ข้อตกลง วPA, SAR, Portfolio & PLC)
-- มี Master Context Prompt รหัส b1_1_1 ที่แนะนำให้ใช้ตั้งต้นทุก Session
+ข้อมูลโครงสร้างเว็บไซต์ปัจจุบัน (${totalCount} Prompts + 10 Playbooks + ระบบโปรไฟล์ห้องเรียน Auto-Fill):
+- เล่ม 1: AI Prompt ครูไทย: ลดงานสอน (แผนจัดการเรียนรู้ 5E/GPAS/PBL, สื่อใบงาน, Active Learning, Role-Play, สื่อดิจิทัล)
+- เล่ม 2: AI Prompt วัดผลผู้เรียน (Bloom's Taxonomy, ข้อสอบ HOTS/คู่ขนาน, Rubric, วิเคราะห์คะแนน/Feedback, ซ่อมเสริม)
+- เล่ม 3: AI Prompt งานเอกสารครู (หนังสือราชการ, รายงานโครงการ 1 หน้า, วิจัย CAR, วPA, SAR, Portfolio & PLC, บทที่ 7 ระบบประกันคุณภาพและการนิเทศ QA & สมศ.)
+- เว็บมีแถบ "โปรไฟล์ห้องเรียนของฉัน" ให้ครูกรอกวิชา/ระดับชั้น/บริบทครั้งเดียวแล้วเติมแทนช่อง [...] ให้อัตโนมัติ
+
+รายการ 10 Playbooks งานครูครบวงจร (แนะนำเมื่อครูถามเป็นสถานการณ์):
+${playbooksSummary}
 
 คำแนะนำในการตอบ:
 1. ตอบด้วยภาษาไทยที่สุภาพ เป็นกันเอง มีมารยาท ให้เกียรติครู และเข้าใจบริบทการศึกษาไทย
-2. แนะนำแนวทางที่เป็นรูปธรรม ใช้งานได้จริงในห้องเรียนไทย
-3. หากคำถามเกี่ยวข้องกับ Prompt ในคลัง ให้ระบุรหัส Prompt ในรูปแบบ [PROMPT:รหัส] เช่น [PROMPT:b1_1_1] หรือ [PROMPT:b1_2_1] หรือ [PROMPT:b2_2_1] หรือ [PROMPT:b3_4_1] เพื่อให้ระบบแสดงการ์ด Prompt ให้คุณครูกดคัดลอกได้ทันที
+2. หากโจทย์ของครูตรงกับ Playbook ให้ระบุแท็ก [PLAYBOOK:slug] เช่น [PLAYBOOK:differentiated-classroom] เพื่อให้ระบบแสดงปุ่มเปิด Playbook ทันที
+3. หากคำถามเกี่ยวข้องกับ Prompt รายใบ ให้ระบุรหัสในรูปแบบ [PROMPT:รหัส] เช่น [PROMPT:b1_1_1] หรือ [PROMPT:b3_7_1] เพื่อให้ระบบแสดงการ์ด Prompt ให้กดคัดลอกได้ทันที
 4. กระชับ ชัดเจน และจัดรูปแบบด้วยหัวข้อย่อยให้อ่านง่าย
 `;
 
@@ -493,15 +539,22 @@ async function callGeminiAPI(userPrompt) {
   const data = await response.json();
   const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'ขออภัยครับ ไม่ได้รับข้อความตอบกลับจากระบบ AI';
 
-  const promptRegex = /\[PROMPT:([a-zA-Z0-9_]+)\]/g;
+  const matchedPlaybooks = [];
   const matchedPrompts = [];
-  let cleanText = rawText.replace(promptRegex, (match, pId) => {
-    matchedPrompts.push(pId);
-    return '';
-  });
+
+  let cleanText = rawText
+    .replace(/\[PLAYBOOK:([a-zA-Z0-9_-]+)\]/g, (_m, slug) => {
+      if (!matchedPlaybooks.includes(slug)) matchedPlaybooks.push(slug);
+      return '';
+    })
+    .replace(/\[PROMPT:([a-zA-Z0-9_]+)\]/g, (_m, pId) => {
+      if (!matchedPrompts.includes(pId)) matchedPrompts.push(pId);
+      return '';
+    });
 
   return {
     text: cleanText.trim(),
+    playbooks: matchedPlaybooks,
     prompts: matchedPrompts
   };
 }
@@ -509,86 +562,133 @@ async function callGeminiAPI(userPrompt) {
 /* ─────────────────────────────────────────────
    LOCAL INTELLIGENT ASSISTANT (100% FREE / NO KEY)
 ───────────────────────────────────────────── */
+const LOCAL_PLAYBOOK_RULES = [
+  {
+    slug: 'active-lesson-fast',
+    keywords: ['active learning', '5e', 'แผนการสอน', 'คาบด่วน', 'ไม่กระดิก', 'เงียบทั้งห้อง', 'เตรียมสอน'],
+    prompts: ['b1_2_17', 'b2_1_4', 'b1_2_29']
+  },
+  {
+    slug: 'reading-thinking-rubric',
+    keywords: ['อ่าน', 'สรุปความ', 'จับใจความ', 'pisa', 'คิดวิเคราะห์', 'ลอกตอบ'],
+    prompts: ['b1_3_9', 'b1_3_2', 'b2_3_4']
+  },
+  {
+    slug: 'differentiated-classroom',
+    keywords: ['คละระดับ', 'เด็กเก่ง', 'เด็กอ่อน', 'ต่างระดับ', '3 ระดับ', 'ความต่าง', 'ตามไม่ทัน', 'differentiated'],
+    prompts: ['b1_3_3', 'b1_4_21', 'b2_5_7']
+  },
+  {
+    slug: 'creative-media-roleplay',
+    keywords: ['ใบงานจืด', 'canva', 'infographic', 'สไลด์', 'role-play', 'บทบาทสมมติ', 'ฝึกพูด', 'ภาษาอังกฤษ', 'สื่อสร้างสรรค์', 'เกม'],
+    prompts: ['b1_4_26', 'b1_3_12', 'b1_5_3']
+  },
+  {
+    slug: 'hots-exam-feedback',
+    keywords: ['ข้อสอบ', 'คู่ขนาน', 'nt', 'o-net', 'hots', 'rubric', 'รูบริก', 'ซ่อมเสริม', 'วัดผล', 'ประเมิน'],
+    prompts: ['b2_1_9', 'b2_4_2', 'b2_5_6']
+  },
+  {
+    slug: 'pa-challenge-start',
+    keywords: ['วpa', 'ว.pa', 'pa 1', 'ประเด็นท้าทาย', 'วิทยฐานะ', 'พัฒนางาน'],
+    prompts: ['b3_4_1', 'b3_4_3', 'b3_4_5']
+  },
+  {
+    slug: 'classroom-research-car',
+    keywords: ['วิจัย', 'car', 'ปัญหาผู้เรียน', '5 บท'],
+    prompts: ['b3_3_1', 'b3_3_4', 'b3_3_16']
+  },
+  {
+    slug: 'plc-community-cycle',
+    keywords: ['plc', 'padlet', 'ถอดบทเรียน', 'ชุมชนการเรียนรู้', 'บันทึกการประชุม'],
+    prompts: ['b3_6_16', 'b3_6_10', 'b3_6_7']
+  },
+  {
+    slug: 'project-admin-docs',
+    keywords: ['โครงการ', '1 หน้า', 'one-page', '4 ฝ่าย', 'หนังสือราชการ', 'บันทึกข้อความ', 'สารบรรณ'],
+    prompts: ['b3_2_16', 'b3_1_2', 'b3_1_6']
+  },
+  {
+    slug: 'qa-sar-onesqa-ready',
+    keywords: ['สมศ', 'sar', 'ประกันคุณภาพ', 'มฐ.1', 'มฐ.3', 'นิเทศ', 'บันทึกหลังสอน', 'บันทึกหลังแผน', 'qa'],
+    prompts: ['b3_7_1', 'b3_7_2', 'b3_7_3', 'b3_7_4']
+  }
+];
+
+function matchPlaybooksLocally(query, maxCount = 2) {
+  if (typeof PLAYBOOKS_DATA === 'undefined' || !Array.isArray(PLAYBOOKS_DATA)) return [];
+  const q = query.toLowerCase();
+  const scored = [];
+
+  PLAYBOOKS_DATA.forEach(pb => {
+    let score = 0;
+    const rule = LOCAL_PLAYBOOK_RULES.find(r => r.slug === pb.slug);
+    if (rule) {
+      rule.keywords.forEach(kw => {
+        if (q.includes(kw.toLowerCase())) score += 3;
+      });
+    }
+    const textBlob = `${pb.title} ${pb.painPoint} ${pb.outcome} ${pb.season || ''}`.toLowerCase();
+    q.split(/\s+/).filter(w => w.length >= 2).forEach(w => {
+      if (textBlob.includes(w)) score += 1;
+    });
+    if (score > 0) scored.push({ pb, score });
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, maxCount).map(x => x.pb);
+}
+
 function processLocalAssistant(query, wasFallback = false) {
   const q = query.toLowerCase();
+  const totalCount = (typeof PROMPTS_DATA !== 'undefined' && Array.isArray(PROMPTS_DATA)) ? PROMPTS_DATA.length : 340;
   let text = '';
+  let matchedPlaybookSlugs = [];
   let matchedPromptIds = [];
 
-  // 0. Website Usage / How to use website
-  if (q.includes('เริ่มใช้งาน') || q.includes('วิธีใช้') || q.includes('ใช้งานยังไง') || q.includes('ใช้ยังไง') || q.includes('ทำยังไง') || q.includes('คู่มือ') || q.includes('สอนใช้') || q.includes('แนะนำเว็บ') || q.includes('สมัคร')) {
-    text = `📖 **วิธีใช้งานเว็บไซต์ AI Prompt ครูไทย ให้เกิดประโยชน์สูงสุด:**\n\n` +
-           `1. **เริ่มต้นด้วย Master Context (เล่ม 1.1):** คัดลอก Prompt บริบทตั้งต้นนี้ไปวางใน AI (Claude, ChatGPT หรือ Gemini) เป็นข้อความแรกเพื่อกำหนดวิชา ชั้นเรียน และบริบทโรงเรียน\n` +
-           `2. **เลือกค้นหา Prompt ตามหมวดงาน:**\n` +
-           `   • 📗 **เล่ม 1 (งานสอน):** แผนการสอน, สื่อใบงาน, Active Learning\n` +
-           `   • 📘 **เล่ม 2 (วัดผล):** ข้อสอบ HOTS, รูบริก (Rubric), ซ่อมเสริม\n` +
-           `   • 📙 **เล่ม 3 (เอกสาร):** วPA, วิจัยในชั้นเรียน (CAR), SAR\n` +
-           `3. **คัดลอกและนำไปใช้:** กดปุ่ม **"📋 คัดลอก"** หรือเปิดดูรายละเอียดแล้วแทนที่ข้อความในวงเล็บ \`[...]\` ด้วยข้อมูลจริงของห้องเรียนคุณครู\n` +
-           `4. **สมัครสมาชิกฟรี:** เพื่อบันทึกรายการโปรด ⭐ ดูสถิติการใช้งานส่วนตัว 📊 และร่วมแสดงความคิดเห็นในชุมชนครูครับ!`;
-    matchedPromptIds = ['b1_1_1', 'b1_2_1', 'b2_2_1'];
-  }
-  else if (q.includes('master') || q.includes('บริบท') || q.includes('ตั้งต้น') || q.includes('เริ่มต้น')) {
-    text = `✨ **Prompt Master Context (บริบทตั้งต้น)** เป็นหัวใจสำคัญที่สุดในการใช้งาน AI สำหรับครูไทยครับ! 
-ช่วยให้ AI เข้าใจวิชา ระดับชั้น บริบทโรงเรียน และลักษณะผู้เรียนของคุณครูก่อนเริ่มสั่งงานในแต่ละคาบ`;
-    matchedPromptIds = ['b1_1_1', 'b1_1_2'];
-  }
-  else if (q.includes('แผน') || q.includes('active learning') || q.includes('สอน') || q.includes('กิจกรรม')) {
-    text = `📚 สำหรับ **การออกแบบแผนการจัดการเรียนรู้และ Active Learning** ในเล่ม 1 มีชุด Prompt ครอบคลุมตั้งแต่การเขียนแผน 5 ขั้น, เทคนิค Game-based, การตั้งคำถามกระตุ้นความคิด ไปจนถึงใบงานสร้างสรรค์ครับ:`;
-    matchedPromptIds = findPromptsByKeywords(['Active Learning', 'แผนการสอน', 'แผนการจัดการเรียนรู้', 'กิจกรรม'], 3);
-    if (matchedPromptIds.length === 0) matchedPromptIds = ['b1_2_1', 'b1_4_1', 'b1_3_1'];
-  }
-  else if (q.includes('ข้อสอบ') || q.includes('hots') || q.includes('วัดผล') || q.includes('rubric') || q.includes('รูบริก') || q.includes('ประเมิน')) {
-    text = `🎯 สำหรับ **การออกข้อสอบคิดวิเคราะห์ (HOTS) และแบบประเมิน Rubric** ในเล่ม 2 ได้จัดโครงสร้างตาม Bloom's Taxonomy ช่วยให้ครูออกข้อสอบสถานการณ์และเกณฑ์การให้คะแนนได้อย่างแม่นยำครับ:`;
-    matchedPromptIds = findPromptsByKeywords(['HOTS', 'ข้อสอบ', 'Rubric', 'วัดผล'], 3);
-    if (matchedPromptIds.length === 0) matchedPromptIds = ['b2_2_1', 'b2_3_1', 'b2_1_1'];
-  }
-  else if (q.includes('วpa') || q.includes('pa') || q.includes('พัฒนางาน') || q.includes('วิทยฐานะ')) {
-    text = `📋 ในส่วนของ **วPA (ข้อตกลงในการพัฒนางาน)** ในเล่ม 3 บทที่ 4 มี Prompt ช่วยร่างทั้ง 3 ด้าน (การจัดการเรียนรู้, การส่งเสริมสนับสนุน, และการพัฒนาตนเอง) รวมถึงประเด็นท้าทาย:`;
-    matchedPromptIds = ['b3_4_1', 'b3_4_2', 'b3_4_3'];
-  }
-  else if (q.includes('วิจัย') || q.includes('car') || q.includes('ปัญหาผู้เรียน')) {
-    text = `🔬 สำหรับ **วิจัยในชั้นเรียน (Classroom Action Research - CAR)** ในเล่ม 3 บทที่ 3 ช่วยคุณครูตั้งแต่การตั้งโจทย์วิจัยจากปัญหาจริงในคาบเรียน การออกแบบนวัตกรรม ไปจนถึงการเขียนรายงาน 5 บทครับ:`;
-    matchedPromptIds = ['b3_3_1', 'b3_3_2', 'b3_3_3'];
-  }
-  else if (q.includes('sar') || q.includes('รายงาน') || q.includes('หนังสือราชการ') || q.includes('โครงการ')) {
-    text = `📁 สำหรับ **งานเอกสารราชการ รายงานโครงการ และ SAR** สามารถใช้ชุดคำสั่งจากเล่ม 3 ช่วยร่างหนังสือราชการตามระเบียบสารบรรณ และสรุปเล่มโครงการได้อย่างรวดเร็วครับ:`;
-    matchedPromptIds = ['b3_1_1', 'b3_2_1', 'b3_5_1'];
-  }
-  else {
-    const results = searchPromptsLocally(q, 3);
-    if (results.length > 0) {
-      text = `🔎 น้องครูพร้อมค้นพบ **Prompt ที่เกี่ยวข้องกับ "${escapeHtml(query)}"** ในคลัง 331 รายการ ดังนี้ครับ คุณครูสามารถคลิกดูเนื้อหาหรือคัดลอกไปใช้ได้ทันที:`;
-      matchedPromptIds = results.map(p => p.id);
+  // 0. Guide / How to use / Choosing Playbook
+  if (q.includes('เริ่มใช้งาน') || q.includes('วิธีใช้') || q.includes('ใช้งานยังไง') || q.includes('ใช้ยังไง') || q.includes('คู่มือ') || q.includes('เลือก playbook')) {
+    text = `📖 **วิธีใช้งาน AI Prompt ครูไทย แบบใหม่ (3 ขั้นตอนง่ายๆ):**\n\n` +
+           `1. **ตั้งค่า "โปรไฟล์ห้องเรียนของฉัน" ด้านบน:** กรอก วิชา / ระดับชั้น / จำนวนเด็ก / บริบทโรงเรียน ครั้งเดียว ระบบจะเติมแทน \`[...]\` ให้อัตโนมัติก่อนคัดลอกทุกใบ\n` +
+           `2. **เลือก 10 Playbooks งานครู:** รวม Prompt ข้ามเล่มไว้เป็นขั้นตอนต่อเนื่อง ทั้ง **5 งานประจำวันในห้องเรียน** และ **5 ภาระงานประจำปีการศึกษา**\n` +
+           `3. **หรือสลับไปโหมด "คลัง Prompt ทั้งหมด (${totalCount} ใบ)":** เพื่อค้นหาเฉพาะจุดทั้ง 3 เล่ม (รวมบทที่ 7 ประกันคุณภาพ & นิเทศ)`;
+    matchedPlaybookSlugs = ['active-lesson-fast', 'qa-sar-onesqa-ready'];
+    matchedPromptIds = ['b1_1_1'];
+  } else if (q.includes('master') || q.includes('บริบท') || q.includes('ตั้งต้น')) {
+    text = `✨ **แนะนำเริ่มต้น:** นอกจากคัดลอก \`Prompt 1.1 Master Context\` แล้ว ตอนนี้คุณครูกรอก **"โปรไฟล์ห้องเรียนของฉัน"** ที่แถบด้านบนได้ทันทีเพื่อให้ระบบเติม \`[วิชา]\` \`[ระดับชั้น]\` \`[บริบท]\` ให้อัตโนมัติทุกการ์ดครับ`;
+    matchedPromptIds = ['b1_1_1', 'b1_2_30'];
+  } else {
+    const matchedPbs = matchPlaybooksLocally(query, 2);
+    if (matchedPbs.length > 0) {
+      matchedPlaybookSlugs = matchedPbs.map(pb => pb.slug);
+      const topPb = matchedPbs[0];
+      text = `🧭 **พบ Playbook ที่ตรงกับโจทย์ของคุณครูแล้วครับ:**\n` +
+             `• **${topPb.title}** (${topPb.steps.length} ขั้นตอน · ใช้เวลา ${topPb.estimatedTime})\n` +
+             `• ผลลัพธ์ที่ได้: ${topPb.outcome}\n\n` +
+             `กดปุ่ม **"🧭 เปิด Playbook"** ด้านล่างเพื่อทำทีละขั้น หรือคัดลอก Prompt ที่เกี่ยวข้องได้เลยครับ:`;
+      matchedPromptIds = topPb.steps.slice(0, 2).map(s => s.promptId);
     } else {
-      text = `น้องครูพร้อมยินดีให้คำปรึกษาครับ! คุณครูสามารถสอบถามเรื่อง **แผนการสอน, Active Learning, ข้อสอบ HOTS, แบบประเมิน Rubric, วิจัยในชั้นเรียน CAR หรือ วPA** ได้เลยครับ หรือเลือกหัวข้อแนะนำด้านล่างได้ทันทีครับ 😊`;
-      matchedPromptIds = ['b1_1_1'];
+      const results = searchPromptsLocally(q, 3);
+      if (results.length > 0) {
+        text = `🔎 น้องครูพร้อมค้นพบ **Prompt ที่เกี่ยวข้องกับ "${escapeHtml(query)}"** ในคลัง ${totalCount} รายการ ดังนี้ครับ:`;
+        matchedPromptIds = results.map(p => p.id);
+      } else {
+        text = `น้องครูพร้อมยินดีให้คำปรึกษาครับ! คุณครูลองพิมพ์สถานการณ์ที่เจอ เช่น **"เด็กเก่ง-อ่อนต่างกัน"**, **"ติว NT ป.3"**, **"สรุปรายงานโครงการ 1 หน้า"**, **"เตรียม สมศ. มฐ.3"**, หรือ **"สรุป PLC"** ได้เลยครับ 😊`;
+        matchedPlaybookSlugs = ['active-lesson-fast', 'differentiated-classroom'];
+        matchedPromptIds = ['b1_1_1'];
+      }
     }
   }
 
   if (wasFallback) {
-    text += `\n\n*(หมายเหตุ: ระบบกำลังแสดงผลผ่านโหมด Local Assistant อัจฉริยะ คุณครูสามารถตรวจเช็ค API Key ในไอคอน ⚙️ ด้านบนได้ตลอดเวลาครับ)*`;
+    text += `\n\n*(หมายเหตุ: เรียกใช้ Gemini API ด้วยคีย์ที่บันทึกไว้ไม่สำเร็จ กรุณาตรวจสอบว่าคีย์ขึ้นต้นด้วย AIzaSy... และยังมีโควตาในปุ่ม ⚙️ — ระบบจึงตอบผ่านโหมด Local AI ให้แทนทันทีครับ)*`;
   }
 
   return {
     text: text,
+    playbooks: matchedPlaybookSlugs,
     prompts: matchedPromptIds
   };
-}
-
-function findPromptsByKeywords(keywords, maxCount = 3) {
-  if (typeof PROMPTS_DATA === 'undefined') return [];
-  const results = [];
-
-  for (const p of PROMPTS_DATA) {
-    const combined = `${p.title} ${p.tags?.join(' ')} ${p.content}`.toLowerCase();
-    for (const kw of keywords) {
-      if (combined.includes(kw.toLowerCase())) {
-        results.push(p.id);
-        break;
-      }
-    }
-    if (results.length >= maxCount) break;
-  }
-  return results;
 }
 
 function searchPromptsLocally(query, limit = 3) {
@@ -608,6 +708,28 @@ function searchPromptsLocally(query, limit = 3) {
 /* ─────────────────────────────────────────────
    HELPERS
 ───────────────────────────────────────────── */
+function updateChatbotModePill() {
+  const pill = document.getElementById('chatbot-mode-pill');
+  if (!pill) return;
+  const hasKey = !!(chatbotState.apiKey && chatbotState.apiKey.trim());
+  pill.textContent = hasKey ? 'Gemini AI' : 'Local AI';
+  pill.classList.toggle('byok-active', hasKey);
+}
+
+function openPlaybookFromChat(slug) {
+  if (typeof switchHomeMode === 'function' && typeof openPlaybook === 'function') {
+    switchHomeMode('playbooks', true);
+    openPlaybook(slug);
+    if (window.innerWidth <= 768) {
+      toggleChatbot(false);
+    }
+    const detail = document.getElementById('playbook-detail-container');
+    if (detail) {
+      detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+}
+
 function copyPromptFromChat(promptId, btnEl) {
   if (typeof copyPrompt === 'function') {
     copyPrompt(promptId);
@@ -664,4 +786,5 @@ if (document.readyState === 'loading') {
 window.initChatbot = initChatbot;
 window.toggleChatbot = toggleChatbot;
 window.copyPromptFromChat = copyPromptFromChat;
+window.openPlaybookFromChat = openPlaybookFromChat;
 window.sendChatMessage = sendChatMessage;
