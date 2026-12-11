@@ -1157,6 +1157,31 @@ async function sharePrompt() {
 /* ═══════════════════════════════════════════════════════════════
    15. AUTH FUNCTIONS (SUPABASE)
 ═══════════════════════════════════════════════════════════════ */
+function formatSupabaseError(err) {
+  const raw = (err && typeof err === 'object' && err.message) ? String(err.message) : String(err || '');
+  const lower = raw.toLowerCase();
+
+  if (
+    lower.includes('<!doctype') ||
+    lower.includes('<html') ||
+    lower.includes('error code 526') ||
+    lower.includes('hibernation-pool') ||
+    lower.includes('invalid ssl certificate') ||
+    lower.includes('502 bad gateway') ||
+    lower.includes('503 service') ||
+    lower.includes('504 gateway')
+  ) {
+    return 'ระบบฐานข้อมูลกำลังตื่นจากโหมดพักเครื่อง (Supabase) กรุณารอ 5–10 วินาทีแล้วลองใหม่อีกครั้งครับ';
+  }
+  if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('load failed')) {
+    return 'ไม่สามารถเชื่อมต่อฐานข้อมูลได้ชั่วคราว กรุณาลองใหม่อีกครั้ง (คุณครูยังใช้งานและคัดลอก Prompt ได้ตามปกติ)';
+  }
+  if (raw.includes('Invalid login credentials')) {
+    return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง หรือยังไม่ได้สมัครสมาชิก';
+  }
+  return raw.length > 160 ? raw.slice(0, 160) + '…' : (raw || 'เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ');
+}
+
 async function signIn() {
   if (!_sb) { showToast('ระบบล็อกอินยังไม่พร้อมใช้งาน (กำลังเชื่อมต่อ Supabase...)', 'error'); return; }
 
@@ -1180,10 +1205,7 @@ async function signIn() {
     if (btn) { btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ'; }
 
     if (error) {
-      let msg = error.message;
-      if (msg.includes('Invalid login credentials')) {
-        msg = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง หรือยังไม่ได้สมัครสมาชิก';
-      }
+      const msg = formatSupabaseError(error);
       if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
       showToast(msg, 'error');
       return;
@@ -1195,7 +1217,9 @@ async function signIn() {
     await onAuthStateChanged(data.user);
   } catch (err) {
     if (btn) { btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ'; }
-    showToast('เกิดข้อผิดพลาด: ' + (err.message || err), 'error');
+    const msg = formatSupabaseError(err);
+    if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+    showToast(msg, 'error');
   }
 }
 
@@ -1233,8 +1257,9 @@ async function signUp() {
     if (btn) { btn.disabled = false; btn.textContent = 'สมัครสมาชิก'; }
 
     if (error) {
-      if (errEl) { errEl.textContent = error.message; errEl.classList.remove('hidden'); }
-      showToast('สมัครสมาชิกไม่สำเร็จ: ' + error.message, 'error');
+      const msg = formatSupabaseError(error);
+      if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+      showToast('สมัครสมาชิกไม่สำเร็จ: ' + msg, 'error');
       return;
     }
 
@@ -1249,17 +1274,23 @@ async function signUp() {
     }
   } catch (err) {
     if (btn) { btn.disabled = false; btn.textContent = 'สมัครสมาชิก'; }
-    showToast('เกิดข้อผิดพลาด: ' + (err.message || err), 'error');
+    const msg = formatSupabaseError(err);
+    if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+    showToast(msg, 'error');
   }
 }
 
 async function signInWithGoogle() {
   if (!_sb) { showToast('ระบบล็อกอินยังไม่พร้อมใช้งาน', 'error'); return; }
-  const { error } = await _sb.auth.signInWithOAuth({
-    provider: 'google',
-    options:  { redirectTo: window.location.href }
-  });
-  if (error) showToast('ล็อกอินด้วย Google ไม่สำเร็จ: ' + error.message, 'error');
+  try {
+    const { error } = await _sb.auth.signInWithOAuth({
+      provider: 'google',
+      options:  { redirectTo: window.location.href }
+    });
+    if (error) showToast('ล็อกอินด้วย Google ไม่สำเร็จ: ' + formatSupabaseError(error), 'error');
+  } catch (err) {
+    showToast(formatSupabaseError(err), 'error');
+  }
 }
 
 async function signOut() {
@@ -1277,12 +1308,16 @@ async function resetPassword() {
   const email = document.getElementById('reset-email')?.value?.trim();
   if (!email) { showToast('กรุณากรอกอีเมล', 'error'); return; }
 
-  const { error } = await _sb.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.href
-  });
-  if (error) { showToast('เกิดข้อผิดพลาด: ' + error.message, 'error'); return; }
-  showToast('ส่งลิงก์รีเซ็ตรหัสผ่านไปที่อีเมลแล้ว', 'success');
-  switchAuthPanel('login');
+  try {
+    const { error } = await _sb.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.href
+    });
+    if (error) { showToast(formatSupabaseError(error), 'error'); return; }
+    showToast('ส่งลิงก์รีเซ็ตรหัสผ่านไปที่อีเมลแล้ว', 'success');
+    switchAuthPanel('login');
+  } catch (err) {
+    showToast(formatSupabaseError(err), 'error');
+  }
 }
 
 function openAuthModal(panel = 'login') {
